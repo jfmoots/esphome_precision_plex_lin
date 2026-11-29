@@ -15,6 +15,10 @@ Home Assistant. Raw frame changes remain visible in the analyzer. The bridge
 still sends two-second liveness heartbeats, periodic full snapshots, and
 immediate command feedback.
 
+Build **014.2** uses one clock for LIN frame timestamps and snapshot age
+calculations. Upgrade the ESPHome bridge firmware to correct brief false
+availability drops on LIN output and motion controls.
+
 Current telemetry includes:
 
 - House battery voltage
