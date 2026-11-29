@@ -192,7 +192,8 @@ class PrecisionPlexLinComponent : public Component {
   }
 
   std::string build_snapshot_(bool full_snapshot, bool meaningful_change) {
-    const uint32_t now = millis();
+    // Match the Arduino clock used by the LIN frame timestamps.
+    const uint32_t now = ::millis();
     auto &s = ::precision_plex::coach_state();
     const bool telemetry_active = s.telemetry.valid && now - s.telemetry.last_seen_ms <= 10000;
     const bool outputs_active = s.outputs.valid && now - s.outputs.last_seen_ms <= 10000;
