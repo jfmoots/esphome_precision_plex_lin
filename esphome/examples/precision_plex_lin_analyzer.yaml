@@ -1,5 +1,5 @@
 substitutions:
-  firmware_version: "lin-telemetry-v0.6.9-build014.1-snapshot-telemetry"
+  firmware_version: "lin-telemetry-v0.6.9-build014.2-snapshot-telemetry"
   lin_bridge_id: "esphome-web-055454"
 
 esphome:
