@@ -134,6 +134,8 @@ class PrecisionPlexLinComponent : public Component {
   void start_awning_jog(bool extend) { ::precision_plex::global_analyzer().start_awning_jog(extend); }
   void stop_awning_jog() { ::precision_plex::global_analyzer().stop_awning_jog(); }
 
+  void start_front_fan_low_test() { ::precision_plex::global_analyzer().start_front_fan_low_test(); }
+
   void trigger_flight_recorder(const char *label, uint32_t duration_ms = 10000) {
     ::precision_plex::global_analyzer().trigger_flight_recorder(label, duration_ms);
   }

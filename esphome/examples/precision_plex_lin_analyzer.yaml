@@ -148,6 +148,27 @@ button:
             0x00, 0x00, "PID5E muted awning light toggle", 0
           );
 
+  # HVAC research: front fan Low through the Wireless TP slot. PID1F showed
+  # the touchscreen sends 3E 81 for front fan Low. Run with the front zone mode
+  # Off and its fan off; both tests start the 10-second flight recorder.
+  - platform: template
+    name: LIN Test PID5E Front Fan Low Single Frame
+    id: lin_test_pid5e_front_fan_low_single
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(lin_bridge).trigger_flight_recorder("PID5E front fan low single 3E 81", 10000);
+          id(lin_bridge).queue_pid5e_slot_tx(0x3E, 0x81, "PID5E front fan low single frame", 0);
+
+  - platform: template
+    name: LIN Test PID5E Front Fan Low Hold
+    id: lin_test_pid5e_front_fan_low_hold
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(lin_bridge).trigger_flight_recorder("PID5E front fan low hold 3E 81", 10000);
+          id(lin_bridge).start_front_fan_low_test();
+
   - platform: template
     name: LIN Command PID5E Water Heater Toggle
     id: lin_command_pid5e_water_heater_toggle

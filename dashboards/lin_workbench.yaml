@@ -239,6 +239,13 @@ views:
           `00 00` PID5E toggle. Maintain line-of-sight and use it only during
           intentional command-path testing.
 
+          **Front fan Low test:** set the front zone to Off with the fan off
+          before pressing. The single-frame test sends one `3E 81`. The hold
+          test repeats `3E 81` like the touchscreen until PID37 B6 shows
+          fan-only low running (select `1`, run `1`) or 8 seconds pass, then
+          sends `3F 00` and watches 10 seconds for a revert. Results are logged
+          under `LIN_HVAC_TEST`.
+
       - type: entities
         title: ESPHome LIN Controls
         show_header_toggle: false
@@ -247,6 +254,10 @@ views:
             name: Start 10-Second Flight Recorder
           - entity: button.basement_precision_plex_serial_connection_lin_test_pid5e_muted_awning_light_toggle
             name: TEST - Muted PID5E Awning Light Toggle
+          - entity: button.basement_precision_plex_serial_connection_lin_test_pid5e_front_fan_low_single_frame
+            name: TEST - PID5E Front Fan Low (single 3E 81)
+          - entity: button.basement_precision_plex_serial_connection_lin_test_pid5e_front_fan_low_hold
+            name: TEST - PID5E Front Fan Low (hold 3E 81)
 
       - type: markdown
         title: Protocol Status
