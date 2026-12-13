@@ -104,6 +104,14 @@ class PrecisionPlexLinComponent : public Component {
     ::precision_plex::global_analyzer().generator_command(key, request_id);
   }
 
+  bool has_lease_expiry_report() const {
+    return ::precision_plex::global_analyzer().has_lease_expiry_report();
+  }
+
+  std::string take_lease_expiry_report() {
+    return ::precision_plex::global_analyzer().take_lease_expiry_report();
+  }
+
   void awning_motion(const std::string &operation, bool extend, const std::string &request_id, int max_ms) {
     ::precision_plex::global_analyzer().awning_motion(operation, extend, request_id, max_ms);
   }

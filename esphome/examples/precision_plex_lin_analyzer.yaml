@@ -1,5 +1,5 @@
 substitutions:
-  firmware_version: "lin-telemetry-v0.6.9-build014.2-snapshot-telemetry"
+  firmware_version: "lin-telemetry-v0.6.9-build014.3-motion-lease-diagnostics"
   lin_bridge_id: "esphome-web-055454"
 
 esphome:
@@ -77,6 +77,7 @@ ota:
   platform: esphome
 
 wifi:
+  power_save_mode: none
   ssid: !secret wifi_ssid
   password: !secret wifi_password
 
@@ -113,6 +114,18 @@ precision_plex_lin:
             payload: "{{ lin_snapshot }}"
           variables:
             lin_snapshot: !lambda return snapshot;
+      - if:
+          condition:
+            lambda: return id(lin_bridge).has_lease_expiry_report();
+          then:
+            - homeassistant.event:
+                event: esphome.precision_plex_lin_lease_expired
+                data:
+                  bridge_id: ${lin_bridge_id}
+                data_template:
+                  report: "{{ lease_report }}"
+                variables:
+                  lease_report: !lambda return id(lin_bridge).take_lease_expiry_report();
 
 # Hardware/research actions remain on the bridge. All decoded telemetry entities,
 # names, availability, and transport policy are owned by the HA integration.
