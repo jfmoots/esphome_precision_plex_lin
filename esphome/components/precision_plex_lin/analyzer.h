@@ -202,7 +202,20 @@ class Analyzer {
     ESP_LOGW("LIN_FLIGHT", "%s", status);
   }
 
+  bool has_lease_expiry_report() const { return lease_expiry_report_ready_; }
+
+  std::string take_lease_expiry_report() {
+    lease_expiry_report_ready_ = false;
+    return lease_expiry_report_;
+  }
+
   void process(esphome::uart::UARTComponent *uart) {
+    const uint32_t now = millis();
+    if (motion_max_ms_ && (motion_phase_ == MotionPhase::START || motion_phase_ == MotionPhase::HOLD)) {
+      const uint32_t gap = now - last_process_ms_;
+      if (gap > max_process_gap_ms_) max_process_gap_ms_ = gap;
+    }
+    last_process_ms_ = now;
     expire_motion_();
     expire_output_command_();
     expire_generator_command_();
@@ -384,6 +397,16 @@ class Analyzer {
   uint32_t motion_release_ms_ = 0;
   uint32_t motion_max_ms_ = 0;
   uint32_t motion_renewed_ms_ = 0;
+  uint32_t last_renew_received_ms_ = 0;
+  uint32_t accepted_renewals_ = 0;
+  uint32_t rejected_renewals_ = 0;
+  uint32_t max_accepted_renewal_gap_ms_ = 0;
+  uint32_t last_process_ms_ = 0;
+  uint32_t max_process_gap_ms_ = 0;
+  uint32_t lease_expired_ms_ = 0;
+  bool motion_lease_expired_ = false;
+  bool lease_expiry_report_ready_ = false;
+  char lease_expiry_report_[448] = {};
   const char *motion_stop_status_ = "stopped";
   struct MotionDefinition {
     bool OutputState::*extend;
@@ -436,11 +459,20 @@ class Analyzer {
       arm_motion_(target, extend);
       return;
     }
-    if (motion_max_ms_ == 0 || target != motion_target_ || request_id != result.request_id) return;
+    if (!motion_max_ms_) return;
+    const bool owner = target == motion_target_ && request_id == result.request_id;
     if (operation == "renew" &&
         (motion_phase_ == MotionPhase::START || motion_phase_ == MotionPhase::HOLD)) {
-      motion_renewed_ms_ = millis();
-    } else if (operation == "stop") {
+      last_renew_received_ms_ = millis();
+      if (owner) {
+        const uint32_t gap = last_renew_received_ms_ - motion_renewed_ms_;
+        if (gap > max_accepted_renewal_gap_ms_) max_accepted_renewal_gap_ms_ = gap;
+        motion_renewed_ms_ = last_renew_received_ms_;
+        accepted_renewals_++;
+      } else {
+        rejected_renewals_++;
+      }
+    } else if (operation == "stop" && owner) {
       stop_motion_();
     }
   }
@@ -467,6 +499,10 @@ class Analyzer {
     motion_observed_ = false;
     motion_hold_slots_ = 0;
     motion_started_ms_ = motion_renewed_ms_ = millis();
+    last_renew_received_ms_ = motion_started_ms_;
+    accepted_renewals_ = rejected_renewals_ = 0;
+    max_accepted_renewal_gap_ms_ = max_process_gap_ms_ = 0;
+    motion_lease_expired_ = false;
     motion_phase_ = MotionPhase::START;
     motion_stop_status_ = "stopped";
     pid5e_fast_loop_.start();
@@ -510,6 +546,23 @@ class Analyzer {
       auto &owner = motion_result_(motion_target_);
       publish_motion_(owner, owner.request_id, status);
     }
+    if (motion_lease_expired_) {
+      const auto &owner = motion_result_(motion_target_);
+      snprintf(lease_expiry_report_, sizeof(lease_expiry_report_),
+               "request=%s target=%s direction=%s status=%s motion_age_ms=%lu "
+               "last_accepted_age_ms=%lu last_received_age_ms=%lu accepted=%lu rejected=%lu "
+               "max_accepted_gap_ms=%lu max_bridge_loop_gap_ms=%lu",
+               owner.request_id.c_str(), motion_tag_(), motion_extend_ ? "out" : "in", status,
+               static_cast<unsigned long>(lease_expired_ms_ - motion_started_ms_),
+               static_cast<unsigned long>(lease_expired_ms_ - motion_renewed_ms_),
+               static_cast<unsigned long>(lease_expired_ms_ - last_renew_received_ms_),
+               static_cast<unsigned long>(accepted_renewals_),
+               static_cast<unsigned long>(rejected_renewals_),
+               static_cast<unsigned long>(max_accepted_renewal_gap_ms_),
+               static_cast<unsigned long>(max_process_gap_ms_));
+      lease_expiry_report_ready_ = true;
+      ESP_LOGW(motion_tag_(), "Motion lease expired: %s", lease_expiry_report_);
+    }
     motion_max_ms_ = 0;
     ESP_LOGI(motion_tag_(), "Motion result: %s", result);
   }
@@ -529,7 +582,11 @@ class Analyzer {
         motion_release_ms_ = motion_started_ms_ + jog_limit;
       }
       if (motion_max_ms_ && age >= motion_max_ms_) release_motion_("duration_complete");
-      if (motion_max_ms_ && now - motion_renewed_ms_ >= 800) release_motion_("lease_expired");
+      if (motion_phase_ == MotionPhase::HOLD && motion_max_ms_ && now - motion_renewed_ms_ >= 800) {
+        lease_expired_ms_ = now;
+        motion_lease_expired_ = true;
+        release_motion_("lease_expired");
+      }
       if (motion_max_ms_ && !motion_observed_ && age >= 350) release_motion_("no_motion");
       if (!motion_inputs_safe_(motion_target_)) release_motion_("unsafe");
     }
