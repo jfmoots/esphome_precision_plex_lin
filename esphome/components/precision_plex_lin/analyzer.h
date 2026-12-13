@@ -46,7 +46,7 @@ class Analyzer {
 
   void queue_pid5e_slot_tx(uint8_t b0, uint8_t b1, const char *label, uint16_t delay_us = 0) {
     if (!generator_request_.empty() || !output_command_request_.empty() ||
-        motion_phase_ != MotionPhase::IDLE) {
+        motion_phase_ != MotionPhase::IDLE || hvac_test_active_) {
       ESP_LOGW("LIN_TX", "Ignored diagnostic toggle while a desired-state command is running");
       return;
     }
@@ -80,7 +80,7 @@ class Analyzer {
     }
 
     if (!generator_request_.empty() || !output_command_request_.empty() ||
-        !pid5e_commands_.empty() || motion_phase_ != MotionPhase::IDLE) {
+        !pid5e_commands_.empty() || motion_phase_ != MotionPhase::IDLE || hvac_test_active_) {
       publish_output_command_(request_id, "busy");
       return;
     }
@@ -124,7 +124,7 @@ class Analyzer {
 
     if (motion_phase_ != MotionPhase::IDLE || wireless_tp_mute_asserted_ ||
         pending_slot_tx_ || pid5e_waiting_for_idle_ || !pid5e_commands_.empty() ||
-        !output_command_request_.empty()) {
+        !output_command_request_.empty() || hvac_test_active_) {
       publish_generator_result_(request_id, "busy");
       return;
     }
@@ -141,6 +141,55 @@ class Analyzer {
     generator_started_ms_ = millis();
     pid5e_fast_loop_.start();
     assert_wireless_tp_mute_("generator command");
+  }
+
+  // Research test: front (zone 1) HVAC fan Low through the Wireless TP slot.
+  // Mirrors the touchscreen: PID1F held 3E 81 on every poll for ~6 s until
+  // PID37 zone 1 B6 reported 0x11 (fan low running), then returned to 3F 00.
+  //
+  // PID37 fields are nibble-packed, so all checks use nibbles:
+  //   B4 high nibble = mode (0 = Off)
+  //   B6 high nibble = selection (1 = fan-only low, 3 = fan-only high, ...)
+  //   B6 low nibble  = fan running (0 = off, 1 = low, 7 = high)
+  // Starts only with front mode Off and B6 fully idle (both nibbles 0). Holds
+  // 3E 81 until B6 shows selection 1 with low fan running, or HVAC_TEST_HOLD_MS,
+  // sends 3F 00, releases the Wireless TP, then watches PID37 for
+  // HVAC_TEST_WATCH_MS to see whether the touchscreen keeps or reverts it.
+  void start_front_fan_low_test() {
+    if (hvac_test_active_ || motion_phase_ != MotionPhase::IDLE || wireless_tp_mute_asserted_ ||
+        pending_slot_tx_ || pid5e_waiting_for_idle_ || !pid5e_commands_.empty() ||
+        !output_command_request_.empty() || !generator_request_.empty()) {
+      ESP_LOGW("LIN_HVAC_TEST", "Front fan low test refused: bridge busy");
+      return;
+    }
+    const auto &zone = coach_state().hvac_zone_1;
+    if (!zone.valid || millis() - zone.last_seen_ms > HVAC_TEST_FRESH_MS) {
+      ESP_LOGW("LIN_HVAC_TEST", "Front fan low test refused: PID37 zone 1 not fresh");
+      return;
+    }
+    if (hi_nibble_(zone.raw_mode) != 0x0 || zone.raw_fan != 0x00) {
+      ESP_LOGW("LIN_HVAC_TEST",
+               "Front fan low test refused: needs front mode Off and fan off (B4=%02X B6=%02X)",
+               zone.raw_mode, zone.raw_fan);
+      return;
+    }
+    hvac_test_active_ = true;
+    hvac_test_released_ = false;
+    hvac_test_confirmed_ = false;
+    hvac_test_opcode_ = 0x81;
+    hvac_test_target_select_ = 0x1;  // B6 high nibble: fan-only low
+    hvac_test_target_run_ = 0x1;     // B6 low nibble: low fan running
+    hvac_test_slots_ = 0;
+    hvac_test_last_b6_ = zone.raw_fan;
+    hvac_test_started_ms_ = millis();
+    hvac_test_released_ms_ = 0;
+    coach_state().lin_tx_last_result = "front fan low test: holding 3E 81 on PID5E";
+    ESP_LOGW("LIN_HVAC_TEST",
+             "Front fan low test armed: hold 3E %02X until B6 select=%X run=%X or %lums",
+             hvac_test_opcode_, hvac_test_target_select_, hvac_test_target_run_,
+             (unsigned long) HVAC_TEST_HOLD_MS);
+    pid5e_fast_loop_.start();
+    assert_wireless_tp_mute_("front fan low test");
   }
 
   const OutputCommandResult &awning_motion_result() const { return motion_result_(MotionTarget::AWNING); }
@@ -219,6 +268,7 @@ class Analyzer {
     expire_motion_();
     expire_output_command_();
     expire_generator_command_();
+    expire_hvac_test_();
     expire_pid5e_command_();
     while (uart->available()) {
       uint8_t c;
@@ -489,7 +539,7 @@ class Analyzer {
     return !motion_locked_ && motion_phase_ == MotionPhase::IDLE &&
         !pid5e_waiting_for_idle_ && !wireless_tp_mute_asserted_ &&
         !pending_slot_tx_ && pid5e_commands_.empty() && output_command_request_.empty() &&
-        generator_request_.empty() &&
+        generator_request_.empty() && !hvac_test_active_ &&
         motion_inputs_safe_(target) && !moving_(target, true) && !moving_(target, false);
   }
 
@@ -758,6 +808,106 @@ class Analyzer {
     if (generator_released_ && generator_acknowledged_) finish_generator_command_("accepted");
   }
 
+  static constexpr uint32_t HVAC_TEST_FRESH_MS = 2000;
+  static constexpr uint32_t HVAC_TEST_HOLD_MS = 8000;
+  static constexpr uint32_t HVAC_TEST_WATCH_MS = 10000;
+  static constexpr uint16_t HVAC_TEST_MAX_SLOTS = 100;
+  bool hvac_test_active_ = false;
+  bool hvac_test_released_ = false;
+  bool hvac_test_confirmed_ = false;
+  uint8_t hvac_test_opcode_ = 0;
+  uint8_t hvac_test_target_select_ = 0;
+  uint8_t hvac_test_target_run_ = 0;
+  uint8_t hvac_test_last_b6_ = 0;
+  uint16_t hvac_test_slots_ = 0;
+  uint32_t hvac_test_started_ms_ = 0;
+  uint32_t hvac_test_released_ms_ = 0;
+
+  static uint8_t hi_nibble_(uint8_t v) { return v >> 4; }
+  static uint8_t lo_nibble_(uint8_t v) { return v & 0x0F; }
+
+  bool hvac_test_target_reached_(uint8_t b6) const {
+    return hi_nibble_(b6) == hvac_test_target_select_ && lo_nibble_(b6) == hvac_test_target_run_;
+  }
+
+  void finish_hvac_test_(const char *result) {
+    if (!hvac_test_released_) {
+      if (wireless_tp_mute_asserted_) release_wireless_tp_mute_("front fan low test aborted");
+      pid5e_fast_loop_.stop();
+      hvac_test_released_ = true;
+    }
+    const auto &zone = coach_state().hvac_zone_1;
+    char summary[160];
+    snprintf(summary, sizeof(summary),
+             "front fan low test: %s; %u slots; confirmed=%s; final B4=%02X B6=%02X",
+             result, (unsigned) hvac_test_slots_, hvac_test_confirmed_ ? "yes" : "no",
+             zone.raw_mode, zone.raw_fan);
+    coach_state().lin_tx_last_result = summary;
+    ESP_LOGW("LIN_HVAC_TEST", "%s", summary);
+    hvac_test_active_ = false;
+  }
+
+  void expire_hvac_test_() {
+    if (!hvac_test_active_) return;
+    const uint32_t now = millis();
+    if (!hvac_test_released_ && now - hvac_test_started_ms_ >= HVAC_TEST_HOLD_MS + 1000) {
+      // No PID5E header arrived to carry the release frame.
+      finish_hvac_test_(hvac_test_slots_ == 0 ? "not_sent" : "hold_incomplete");
+    } else if (hvac_test_released_ && now - hvac_test_released_ms_ >= HVAC_TEST_WATCH_MS) {
+      finish_hvac_test_(hvac_test_target_reached_(coach_state().hvac_zone_1.raw_fan)
+                            ? "held_after_release" : "not_held_after_release");
+    }
+  }
+
+  bool send_hvac_test_slot_(esphome::uart::UARTComponent *uart) {
+    const auto &zone = coach_state().hvac_zone_1;
+    const uint32_t now = millis();
+    const char *release_reason = nullptr;
+    if (hvac_test_confirmed_) release_reason = "confirmed";
+    else if (now - hvac_test_started_ms_ >= HVAC_TEST_HOLD_MS) release_reason = "hold_timeout";
+    else if (hvac_test_slots_ >= HVAC_TEST_MAX_SLOTS) release_reason = "slot_limit";
+    else if (now - zone.last_seen_ms > HVAC_TEST_FRESH_MS) release_reason = "pid37_stale";
+
+    const bool release = release_reason != nullptr;
+    const uint8_t b0 = release ? 0x3F : 0x3E;
+    const uint8_t b1 = release ? 0x00 : hvac_test_opcode_;
+    const uint8_t response[] = {b0, b1, classic_checksum_(0x5E, b0, b1)};
+    uart->write_array(response, sizeof(response));
+    uart->flush();
+    if (release) {
+      delayMicroseconds(100);
+      release_wireless_tp_mute_("front fan low test release sent");
+      pid5e_fast_loop_.stop();
+      hvac_test_released_ = true;
+      hvac_test_released_ms_ = millis();
+      ESP_LOGW("LIN_HVAC_TEST", "TX %02X %02X %02X release (%s) after %u slots, %lums",
+               b0, b1, response[2], release_reason, (unsigned) hvac_test_slots_,
+               (unsigned long) (hvac_test_released_ms_ - hvac_test_started_ms_));
+    } else {
+      if (hvac_test_slots_ == 0)
+        ESP_LOGW("LIN_HVAC_TEST", "TX %02X %02X %02X first hold slot", b0, b1, response[2]);
+      ++hvac_test_slots_;
+      coach_state().lin_tx_count++;
+    }
+    return true;
+  }
+
+  void observe_hvac_test_pid37_() {
+    if (!hvac_test_active_) return;
+    const auto &zone = coach_state().hvac_zone_1;
+    if (zone.raw_fan != hvac_test_last_b6_) {
+      ESP_LOGW("LIN_HVAC_TEST",
+               "Front B6 %02X -> %02X (select %X->%X, run %X->%X) at +%lums (%s, %u slots)",
+               hvac_test_last_b6_, zone.raw_fan,
+               hi_nibble_(hvac_test_last_b6_), hi_nibble_(zone.raw_fan),
+               lo_nibble_(hvac_test_last_b6_), lo_nibble_(zone.raw_fan),
+               (unsigned long) (millis() - hvac_test_started_ms_),
+               hvac_test_released_ ? "after release" : "holding", (unsigned) hvac_test_slots_);
+      hvac_test_last_b6_ = zone.raw_fan;
+    }
+    if (!hvac_test_released_ && hvac_test_target_reached_(zone.raw_fan)) hvac_test_confirmed_ = true;
+  }
+
   bool tx_capture_suppress_pid5e_echo_ = false;
   static constexpr uint32_t OUTPUT_FRESH_MS = 1000;
   static constexpr uint32_t OUTPUT_SLOT_TIMEOUT_MS = 3500;
@@ -817,7 +967,7 @@ class Analyzer {
   }
 
   void expire_pid5e_command_() {
-    if (motion_phase_ != MotionPhase::IDLE || !generator_request_.empty() ||
+    if (motion_phase_ != MotionPhase::IDLE || !generator_request_.empty() || hvac_test_active_ ||
         (!wireless_tp_mute_asserted_ && !pid5e_waiting_for_idle_) ||
         millis() - pid5e_phase_started_ms_ < 3000) return;
 
@@ -1035,6 +1185,7 @@ class Analyzer {
     if (!wireless_tp_mute_asserted_ || !header_seen || uart->available()) return false;
     if (motion_phase_ != MotionPhase::IDLE) return send_motion_slot_(uart);
     if (!generator_request_.empty()) return send_generator_slot_(uart);
+    if (hvac_test_active_ && !hvac_test_released_) return send_hvac_test_slot_(uart);
     if (pid5e_commands_.empty()) return false;
 
     const bool desired_output = !output_command_request_.empty() && !output_command_sent_;
@@ -1232,6 +1383,7 @@ class Analyzer {
         break;
       case 0x37:
         pid37_.decode(f);
+        if (f.bytes[3] == 0x01) observe_hvac_test_pid37_();
         correlate_pid37_after_command_(f);
         correlate_pid37_after_pid5e_command_(f);
         break;

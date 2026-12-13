@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Front Fan Low Research Test (build 014.4)
+
+- Adds two research buttons for the front HVAC fan on the PID5E Wireless TP
+  slot using the touchscreen's observed Low command `3E 81`: a single frame,
+  and a hold that repeats `3E 81` until PID37 confirms low fan running or
+  8 seconds pass, then sends `3F 00` and watches for a revert.
+- The hold test starts only with the front mode Off and the fan off. It
+  compares PID37 by nibble and blocks other LIN commands while it runs.
+- Documents the PID1F `3E 81` and `3E 85` observations and PID37 nibble packing.
+
 ## v0.6.9 - Telemetry Snapshot Filtering and Freshness Fix
 
 - Uses the Arduino clock for both LIN frame timestamps and snapshot age
