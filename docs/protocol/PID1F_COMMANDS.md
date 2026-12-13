@@ -50,6 +50,20 @@ PID37 changed before PID1F left idle. In the Low capture, B6 went `00` → `10`
 2.6 s before the first `3E 81`. The touchscreen appears to set its own HVAC
 state first and then request the action, as with the tank heater.
 
+### PID5E injection result (2026-12-13, build 014.4)
+
+The PMM ignored `3E 81` on the Wireless TP slot. With the front zone Off:
+
+- Single frame: one `3E 81 E1`, bus echo confirmed. No change.
+- Hold: 89 consecutive `3E 81 E1` responses over 8.0 s, then `3F 00 62`.
+  PID37 front B4/B6 stayed `00`/`00`, PID32 was unchanged, PID1F stayed idle,
+  and the touchscreen display did not react.
+
+Unlike the tank heater, the PMM took no visible action at all. Either the PMM
+accepts HVAC requests only from the touchscreen's PID1F slot, or `3E 81` is a
+touchscreen announcement rather than the actuation command. HVAC is not
+controllable through PID5E.
+
 ## Generator commands
 
 The Bluetooth-to-LIN generator commands were observed on PID5E. See the
