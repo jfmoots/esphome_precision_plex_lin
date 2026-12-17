@@ -11,6 +11,8 @@ struct HVACZoneState {
   uint32_t last_seen_ms = 0;
   uint32_t revision = 0;
 
+  uint32_t operating_state_changed_ms = 0;
+
   uint8_t raw_zone = 0;
   uint8_t raw_mode = 0;       // PID37 byte 4
   uint8_t raw_status = 0;     // PID37 byte 5
@@ -95,6 +97,27 @@ struct CommandIntentState {
   uint8_t argument = 0;
 };
 
+struct HVACAuxValue {
+  bool valid = false;
+  uint8_t value = 0;
+  uint32_t changed_ms = 0;
+
+  bool observe(uint8_t next, uint32_t now) {
+    if (valid && value == next) return false;
+    valid = true;
+    value = next;
+    changed_ms = now;
+    return true;
+  }
+};
+
+struct HVACAuxState {
+  // Each position recurs in the rotation independently of its neighbors.
+  HVACAuxValue fan;
+  HVACAuxValue context;
+  HVACAuxValue third;
+};
+
 struct CoachState {
   bool lin_bus_active = false;
   bool touchscreen_seen = false;
@@ -143,6 +166,9 @@ struct CoachState {
 
   HVACZoneState hvac_zone_1;
   HVACZoneState hvac_zone_2;
+  HVACAuxState hvac_aux_front;
+  HVACAuxState hvac_aux_rear;
+  uint32_t hvac_aux_revision = 0;
   OutputState outputs;
   CoachTelemetryState telemetry;
   PowerState power;

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.10 - Bridge BLE Pilot and HVAC Auxiliary Telemetry
+
+- Publishes changes to each rotating PID9C/PIDDD value and PID37 operating state
+  with timestamps from the same bridge clock. The auxiliary decoder is receive-only.
+- Ships the BLE awning-light pilot with persistent GATT caching, bond and
+  connection diagnostics, passive advertisement reuse and command disconnect.
+- Keeps the existing Home Assistant snapshot schema and command action names.
+
 ## v0.6.9 - Telemetry Snapshot Filtering and Freshness Fix
 
 - Uses the Arduino clock for both LIN frame timestamps and snapshot age

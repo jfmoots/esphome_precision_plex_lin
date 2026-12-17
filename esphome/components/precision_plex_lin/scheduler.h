@@ -1,11 +1,13 @@
 #pragma once
 #include "protocol.h"
+#include "coach_state.h"
 
 namespace precision_plex {
 
 class SchedulerDecoder {
  public:
   void decode_9c(const Frame &f) {
+    observe_hvac_aux_(f, coach_state().hvac_aux_rear);
     const std::string payload = payload_string(f);
     if (payload == last_9c_) return;
     last_9c_ = payload;
@@ -17,6 +19,7 @@ class SchedulerDecoder {
   }
 
   void decode_dd(const Frame &f) {
+    observe_hvac_aux_(f, coach_state().hvac_aux_front);
     const std::string payload = payload_string(f);
     if (payload == last_dd_) return;
     last_dd_ = payload;
@@ -49,17 +52,29 @@ class SchedulerDecoder {
   std::string last_dd_;
   std::string last_5e_;
 
+  static void observe_hvac_aux_(const Frame &f, HVACAuxState &zone) {
+    if (f.len != 6 || f.bytes[3] != 0x3E) return;
+    const uint8_t value = f.bytes[4];
+    const uint8_t prefix = f.pid == 0x9C ? 0xE0 : 0xD0;
+    if ((value & 0xF0) != prefix) return;
+
+    HVACAuxValue *position;
+    switch (value & 0x0F) {
+      case 0: case 1: case 3: position = &zone.fan; break;
+      case 4: case 5: position = &zone.context; break;
+      case 6: position = &zone.third; break;
+      default: return;
+    }
+    if (position->observe(value, millis())) coach_state().hvac_aux_revision++;
+  }
+
   const char *label_9c_(uint8_t b3, uint8_t b4) {
     if (b3 != 0x3E) return "unmapped non-3E scheduler/HVAC auxiliary";
 
-    // E0/E4/E6 were original scheduler phases. E1/E3/E5 appeared strongly during
-    // HVAC activity and may carry touchscreen/HVAC auxiliary traffic, including
-    // setpoint or room-temperature reporting. Keep them visible but no longer
-    // call them unexpected.
     switch (b4) {
       case 0xE0: return "scheduler/housekeeping phase E0";
-      case 0xE1: return "HVAC auxiliary phase E1";
-      case 0xE3: return "HVAC auxiliary phase E3";
+      case 0xE1: return "rear fan Low";
+      case 0xE3: return "rear fan High";
       case 0xE4: return "scheduler/housekeeping phase E4";
       case 0xE5: return "HVAC auxiliary phase E5";
       case 0xE6: return "scheduler/housekeeping phase E6";
@@ -70,7 +85,9 @@ class SchedulerDecoder {
   const char *label_dd_(uint8_t b3, uint8_t b4) {
     if (b3 != 0x3E) return "unmapped non-3E scheduler/auxiliary";
     switch (b4) {
-      case 0xD0: return "scheduler/housekeeping phase D0";
+      case 0xD0: return "front fan idle";
+      case 0xD1: return "front fan Low";
+      case 0xD3: return "front fan High";
       case 0xD4: return "scheduler/housekeeping phase D4";
       case 0xD6: return "scheduler/housekeeping phase D6";
       default: return "unmapped 3E scheduler/auxiliary phase";

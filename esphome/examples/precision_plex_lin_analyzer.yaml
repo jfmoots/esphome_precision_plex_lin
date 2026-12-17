@@ -1,5 +1,5 @@
 substitutions:
-  firmware_version: "lin-telemetry-v0.6.9-build014.3-motion-lease-diagnostics"
+  firmware_version: "lin-telemetry-v0.6.10-build014.3-ble-hvac-aux"
   lin_bridge_id: "esphome-web-055454"
 
 esphome:

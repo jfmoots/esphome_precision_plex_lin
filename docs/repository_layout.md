@@ -29,10 +29,14 @@ esphome/
       ba.h                     Coach/generator telemetry
       ec.h                     Coach power flags
       pid1f.h                  Touchscreen command learner
-      scheduler.h              Auxiliary scheduler decoding
+      scheduler.h              Rotating HVAC auxiliary telemetry and PID5E logging
       protocol.h               Frame, checksum, and targeted log includes
+
+  components/wireless_tp_advertisement/  Passive advertisement watcher
 
   examples/
     precision_plex_lin_analyzer.yaml
+    precision_plex_lin_ble.yaml
+    awning_ble_test.h
     secrets.example.yaml
 ```
