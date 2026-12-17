@@ -34,8 +34,12 @@ class PID37Decoder {
           zone_state->setpoint_f != setp || zone_state->lockout_seconds != lockout) {
         zone_state->revision++;
       }
+      const uint32_t now = millis();
+      if (!zone_state->valid || zone_state->operating_state != operating_state) {
+        zone_state->operating_state_changed_ms = now;
+      }
       zone_state->valid = true;
-      zone_state->last_seen_ms = millis();
+      zone_state->last_seen_ms = now;
       zone_state->raw_zone = zone;
       zone_state->raw_mode = b4;
       zone_state->raw_status = b5;

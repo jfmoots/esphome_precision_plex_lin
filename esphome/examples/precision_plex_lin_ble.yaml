@@ -1,0 +1,299 @@
+substitutions:
+  firmware_version: "lin-telemetry-v0.6.10-build014.3-ble-hvac-aux"
+  lin_bridge_id: "esphome-web-055454"
+
+esphome:
+  name: ${lin_bridge_id}
+  friendly_name: Precision Plex LIN Bridge
+  min_version: 2026.6.4
+  name_add_mac_suffix: false
+  project:
+    name: jfmoots.precision-plex-lin
+    version: ${firmware_version}
+  includes:
+    - awning_ble_test.h
+  on_loop:
+    then:
+      - lambda: bridge_ble_test::awning.tick();
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          id(lin_bridge).release_wireless_tp_mute();
+          bridge_ble_test::awning.setup(*id(wireless_tp_test), *id(tp_advertisement_watcher), id(bridge_wireless_tp_connected));
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+    sdkconfig_options:
+      CONFIG_BT_GATTC_CACHE_NVS_FLASH: "y"
+
+logger:
+  level: INFO
+
+api:
+  actions:
+    - action: ble_pilot_restore
+      supports_response: only
+      then:
+        - api.respond:
+            data: !lambda |-
+              root["ready"] = bridge_ble_test::awning.restore_pilot();
+    - action: ble_awning_pilot
+      supports_response: only
+      variables:
+        desired: bool
+        test_mode: string
+      then:
+        - if:
+            condition:
+              lambda: return bridge_ble_test::awning.can_start_pilot();
+            then:
+              - lambda: bridge_ble_test::awning.start_pilot(desired, test_mode);
+              - wait_until:
+                  condition:
+                    lambda: return bridge_ble_test::awning.pilot_done();
+                  timeout: 18s
+              - api.respond:
+                  data: !lambda |-
+                    root["status"] = bridge_ble_test::awning.finish_pilot();
+            else:
+              - api.respond:
+                  data: !lambda |-
+                    root["status"] = "busy";
+    - action: ble_test_recent_advertisement
+      variables:
+        enabled: bool
+      then:
+        - lambda: bridge_ble_test::awning.set_recent_advertisement(enabled);
+    - action: ble_test_passive_scan
+      variables:
+        enabled: bool
+      then:
+        - lambda: bridge_ble_test::awning.set_passive_scan(enabled);
+    - action: precision_plex_generator_command
+      variables:
+        command_key: string
+        request_id: string
+      then:
+        - lambda: id(lin_bridge).generator_command(command_key, request_id);
+    - action: precision_plex_bedroom_slide_motion
+      variables:
+        operation: string
+        extend: bool
+        request_id: string
+        max_ms: int
+      then:
+        - lambda: id(lin_bridge).bedroom_slide_motion(operation, extend, request_id, max_ms);
+    - action: precision_plex_sofa_slide_motion
+      variables:
+        operation: string
+        extend: bool
+        request_id: string
+        max_ms: int
+      then:
+        - lambda: id(lin_bridge).sofa_slide_motion(operation, extend, request_id, max_ms);
+    - action: precision_plex_wardrobe_slide_motion
+      variables:
+        operation: string
+        extend: bool
+        request_id: string
+        max_ms: int
+      then:
+        - lambda: id(lin_bridge).wardrobe_slide_motion(operation, extend, request_id, max_ms);
+    - action: precision_plex_awning_motion
+      variables:
+        operation: string
+        extend: bool
+        request_id: string
+        max_ms: int
+      then:
+        - lambda: id(lin_bridge).awning_motion(operation, extend, request_id, max_ms);
+    - action: precision_plex_set_output
+      variables:
+        output_key: string
+        desired_state: bool
+        request_id: string
+      then:
+        - lambda: id(lin_bridge).set_output(output_key, desired_state, request_id);
+
+ota:
+  platform: esphome
+
+wifi:
+  power_save_mode: none
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [precision_plex_lin, wireless_tp_advertisement]
+
+uart:
+  id: lin_uart
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+  baud_rate: 19200
+  rx_full_threshold: 1
+  flush_timeout: 10ms
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+precision_plex_lin:
+  id: lin_bridge
+  uart_id: lin_uart
+  on_snapshot:
+    then:
+      - homeassistant.event:
+          event: esphome.precision_plex_lin_snapshot
+          data:
+            bridge_id: ${lin_bridge_id}
+          data_template:
+            payload: "{{ lin_snapshot }}"
+          variables:
+            lin_snapshot: !lambda return snapshot;
+      - if:
+          condition:
+            lambda: return id(lin_bridge).has_lease_expiry_report();
+          then:
+            - homeassistant.event:
+                event: esphome.precision_plex_lin_lease_expired
+                data:
+                  bridge_id: ${lin_bridge_id}
+                data_template:
+                  report: "{{ lease_report }}"
+                variables:
+                  lease_report: !lambda return id(lin_bridge).take_lease_expiry_report();
+
+# Hardware/research actions remain on the bridge. All decoded telemetry entities,
+# names, availability, and transport policy are owned by the HA integration.
+esp32_ble:
+  io_capability: keyboard_display
+  auth_req_mode: bond
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+    continuous: false
+    duration: 8s
+
+wireless_tp_advertisement:
+  id: tp_advertisement_watcher
+  mac_address: !secret wireless_tp_mac
+
+ble_client:
+  - mac_address: !secret wireless_tp_mac
+    id: wireless_tp_test
+    auto_connect: true
+
+binary_sensor:
+  - platform: status
+    name: BLE Pilot Bridge Online
+    entity_category: diagnostic
+
+  - platform: template
+    name: Wireless TP BLE Connection
+    id: bridge_wireless_tp_connected
+    device_class: connectivity
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    name: Wireless TP BLE Pairing
+    icon: mdi:bluetooth-check
+    entity_category: diagnostic
+    update_interval: 3s
+    lambda: |-
+      if (!esphome::esp32_ble::global_ble->is_active()) return {};
+      return {bridge_ble_test::awning.pairing_status()};
+
+button:
+  - platform: template
+    name: BLE Test Pair Wireless TP
+    entity_category: diagnostic
+    on_press:
+      - lambda: bridge_ble_test::awning.start(true);
+
+  - platform: template
+    name: BLE Test Awning Light Toggle
+    entity_category: diagnostic
+    on_press:
+      - lambda: bridge_ble_test::awning.start(false);
+
+  - platform: template
+    name: BLE Test Sample Idle Heap and LIN
+    entity_category: diagnostic
+    on_press:
+      - lambda: bridge_ble_test::awning.sample_idle_heap();
+
+  - platform: template
+    name: LIN Flight Recorder 10s
+    id: lin_flight_recorder_10s
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(lin_bridge).trigger_flight_recorder("manual 10s all-PID capture", 10000);
+
+  - platform: template
+    name: LIN Test PID5E Muted Awning Light Toggle
+    id: lin_test_pid5e_fast_awning_light_toggle
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(lin_bridge).queue_pid5e_slot_tx(
+            0x00, 0x00, "PID5E muted awning light toggle", 0
+          );
+
+  - platform: template
+    name: LIN Command PID5E Water Heater Toggle
+    id: lin_command_pid5e_water_heater_toggle
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(lin_bridge).queue_pid5e_slot_tx(
+            0x04, 0x00, "PID5E water heater toggle", 0
+          );
+
+  - platform: template
+    name: LIN Command PID5E Water Pump Toggle
+    id: lin_command_pid5e_water_pump_toggle
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(lin_bridge).queue_pid5e_slot_tx(
+            0x07, 0x00, "PID5E water pump toggle", 0
+          );
+
+  - platform: template
+    name: LIN Awning Commissioning Jog Extend
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(lin_bridge).start_awning_jog(true);
+
+  - platform: template
+    name: LIN Awning Commissioning Jog Retract
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(lin_bridge).start_awning_jog(false);
+
+  - platform: template
+    name: LIN Awning Commissioning Stop
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(lin_bridge).stop_awning_jog();
+
+  - platform: template
+    name: LIN Awning Test Extend 5 Seconds
+    entity_category: diagnostic
+    on_press:
+      - lambda: ::precision_plex::global_analyzer().start_awning_jog(true, true);
+
+  - platform: template
+    name: LIN Awning Test Retract 5 Seconds
+    entity_category: diagnostic
+    on_press:
+      - lambda: ::precision_plex::global_analyzer().start_awning_jog(false, true);

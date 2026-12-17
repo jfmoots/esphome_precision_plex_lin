@@ -45,7 +45,8 @@ class PrecisionPlexLinComponent : public Component {
         s.power.revision != last_power_revision_ ||
         s.command_intent.revision != last_command_intent_revision_ ||
         s.hvac_zone_1.revision != last_hvac_zone_1_revision_ ||
-        s.hvac_zone_2.revision != last_hvac_zone_2_revision_;
+        s.hvac_zone_2.revision != last_hvac_zone_2_revision_ ||
+        s.hvac_aux_revision != last_hvac_aux_revision_;
     const bool heartbeat_due = now - last_snapshot_ms_ >= 2000;
     const bool periodic_full_due =
         last_full_snapshot_ms_ == 0 || now - last_full_snapshot_ms_ >= FULL_SNAPSHOT_INTERVAL_MS;
@@ -66,6 +67,7 @@ class PrecisionPlexLinComponent : public Component {
       last_command_intent_revision_ = s.command_intent.revision;
       last_hvac_zone_1_revision_ = s.hvac_zone_1.revision;
       last_hvac_zone_2_revision_ = s.hvac_zone_2.revision;
+      last_hvac_aux_revision_ = s.hvac_aux_revision;
       snapshot_sequence_++;
       snapshot_callback_.call(build_snapshot_(full_snapshot, meaningful_change));
     }
@@ -311,6 +313,8 @@ class PrecisionPlexLinComponent : public Component {
     add_bool_(out, first, "ignition_on", s.power.ignition_on);
     add_hvac_zone_(out, first, "hvac_zone_1", s.hvac_zone_1);
     add_hvac_zone_(out, first, "hvac_zone_2", s.hvac_zone_2);
+    add_hvac_aux_(out, first, "pid9c", s.hvac_aux_rear);
+    add_hvac_aux_(out, first, "piddd", s.hvac_aux_front);
     out += '}';
     return out;
   }
@@ -329,6 +333,25 @@ class PrecisionPlexLinComponent : public Component {
     add_uint_(out, first, (key + "_mode_raw").c_str(), zone.raw_mode);
     add_uint_(out, first, (key + "_status_raw").c_str(), zone.raw_status);
     add_uint_(out, first, (key + "_fan_raw").c_str(), zone.raw_fan);
+    if (zone.valid) {
+      add_uint_(out, first, (key + "_operating_state_changed_ms").c_str(),
+                zone.operating_state_changed_ms);
+    }
+  }
+
+  static void add_hvac_aux_value_(std::string &out, bool &first, const std::string &key,
+                                  const ::precision_plex::HVACAuxValue &position) {
+    if (!position.valid) return;
+    add_uint_(out, first, key.c_str(), position.value);
+    add_uint_(out, first, (key + "_changed_ms").c_str(), position.changed_ms);
+  }
+
+  static void add_hvac_aux_(std::string &out, bool &first, const char *prefix,
+                            const ::precision_plex::HVACAuxState &zone) {
+    const std::string key(prefix);
+    add_hvac_aux_value_(out, first, key + "_fan", zone.fan);
+    add_hvac_aux_value_(out, first, key + "_context", zone.context);
+    add_hvac_aux_value_(out, first, key + "_third", zone.third);
   }
 
   uart::UARTComponent *uart_parent_{nullptr};
@@ -347,6 +370,7 @@ class PrecisionPlexLinComponent : public Component {
   uint32_t last_command_intent_revision_{0};
   uint32_t last_hvac_zone_1_revision_{0};
   uint32_t last_hvac_zone_2_revision_{0};
+  uint32_t last_hvac_aux_revision_{0};
   CallbackManager<void(std::string)> snapshot_callback_;
 };
 

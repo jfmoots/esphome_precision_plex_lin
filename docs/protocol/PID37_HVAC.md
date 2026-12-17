@@ -1,6 +1,6 @@
 # PID37 - HVAC Status
 
-PID37 reports the state of the Precision Plex HVAC zones. It is telemetry only. HVAC control is still owned by the touchscreen; the Wireless TP / BLE path does not expose HVAC control.
+PID37 reports the state of the Precision Plex HVAC zones. A rear setpoint change via the Wireless TP BLE command path was verified on the coach. See [PID9C and PIDDD](UNKNOWN_PIDS.md#pid9c-and-piddd) for comparing auxiliary fan changes with PID37 operating state.
 
 ## Fields
 

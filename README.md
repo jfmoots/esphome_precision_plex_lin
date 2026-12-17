@@ -10,14 +10,10 @@ use LIN, with Bluetooth fallback when the LIN path cannot send the command.
 
 ## Current release
 
-**v0.6.9** filters immediate telemetry snapshots by the fields published to
-Home Assistant. Raw frame changes remain visible in the analyzer. The bridge
-still sends two-second liveness heartbeats, periodic full snapshots, and
-immediate command feedback.
-
-Build **014.2** uses one clock for LIN frame timestamps and snapshot age
-calculations. Upgrade the ESPHome bridge firmware to correct brief false
-availability drops on LIN output and motion controls.
+**v0.6.10** publishes receive-only front and rear HVAC auxiliary changes
+alongside PID37. The release includes the bridge BLE awning-light pilot,
+with saved bonding, persistent GATT caching, passive scanning and connection
+status. The LIN-only configuration is also available.
 
 Current telemetry includes:
 
@@ -27,7 +23,7 @@ Current telemetry includes:
 - Generator state and running status
 - Water pump, water heater, tank heater, and awning-light states
 - Patio awning, sofa, bedroom slide, and wardrobe slide movement directions
-- Two HVAC-zone decoders
+- Two HVAC-zone decoders and timestamped PID9C/PIDDD auxiliary telemetry
 - AC/converter and ignition flags
 - Independent per-source freshness in the event contract
 - Normalized PID1F/PID5E command-intent events
@@ -51,7 +47,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/jfmoots/esphome_precision_plex_lin
-      ref: v0.6.9
+      ref: v0.6.10
       path: esphome/components
     components:
       - precision_plex_lin
@@ -60,6 +56,14 @@ external_components:
 
 Copy `esphome/examples/secrets.example.yaml` to `secrets.yaml`, enter the Wi-Fi
 credentials, validate, and install from ESPHome.
+
+For the BLE-capable build, check out this release and use
+[precision_plex_lin_ble.yaml](esphome/examples/precision_plex_lin_ble.yaml).
+Keep it next to its BLE helper header and the checked-out components. Set
+`wireless_tp_mac` in the local secrets file. This variant retains the existing
+ESPHome action names for HA's awning pilot and disconnects after commands.
+Pair once using the bridge's pairing button and the touchscreen's Pair with
+Mobile flow. An already-bonded bridge can use its saved bond on an OTA upgrade.
 
 The production YAML exposes native command actions and diagnostic buttons.
 The Precision Plex integration creates the decoded coach telemetry entities.
