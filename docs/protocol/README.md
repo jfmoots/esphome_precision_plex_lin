@@ -1,36 +1,26 @@
-# Precision Plex LIN Analyzer Documentation
+# Precision Plex LIN protocol references
 
-This folder captures the current reverse-engineered LIN protocol knowledge for the Precision Plex coach network.
+These references describe the Georgetown GT5 34M5 mappings used by published v0.6.10, supplemented by labeled Workbench observations. Other coach layouts require validation.
 
-Build 012.0 marks the transition from a pure analyzer toward the foundation of a wired Precision Plex interface:
+## Notation
 
-- PID1F remains the touchscreen command channel and command learner.
-- PID5E is the Wireless TP / BLE bridge command slot.
-- The ESP can claim the Wireless TP PID5E slot using the MCP2004E FAULT/TXE line.
-- The PMM accepts injected PID5E responses when the Wireless TP is claimed.
-- The 10-second flight recorder remains available for command discovery.
+Payload bytes are **D0 onward**, excluding break, sync, protected PID, and checksum. Legacy decoder labels B3, B4, etc. refer to captured-frame indices: **D0 = B3**, **D1 = B4**. Hex values are marked as code. A payload-only example excludes PID and checksum unless explicitly labeled.
 
-## Current status
+| PID | Current scope | Reference |
+| --- | --- | --- |
+| 1F | Touchscreen intents and learner; timing-race work retired | [PID1F](PID1F_COMMANDS.md) |
+| 32 | Output and direction bitmap; command confirmation | [PID32](PID32_OUTPUT_BITMAP.md) |
+| 37 | Two-zone HVAC selected settings, phase and operating feedback | [PID37](PID37_HVAC.md) |
+| 5E | Native output, leased motion and generator response-slot commands | [PID5E](PID5E_BLE_BRIDGE.md) |
+| 76 | Wireless TP HVAC command payload; direct bridge control remains research | [PID76](PID76_HVAC_COMMANDS.md) |
+| 9C / DD | Receive-only rotating rear/front HVAC auxiliary telemetry | [Auxiliary PIDs](UNKNOWN_PIDS.md#pid9c-and-piddd) |
+| BA | Battery, tanks, propane and generator state/runtime | [PIDBA](PIDBA_TELEMETRY.md) |
+| EC | Ignition and AC flag, with power-source limits | [PIDEC](PIDEC_COACH_FLAGS.md) |
 
-| Area | Status | Notes |
-|---|---|---|
-| PID1F | Command learner active | Touchscreen command channel. Timing-race experiments are retired. |
-| PID5E | Command injection proven | Wireless TP slot can be claimed with GPIO25 / FAULT-TXE. |
-| PID32 | Mostly decoded | Output bitmap for lights, water heater, tank heater, pump, slides, awning, generator running. |
-| PID37 | Mostly decoded | HVAC mode, operating state, fan/request context, room/setpoint telemetry. |
-| PIDBA | Mostly decoded | Battery, tanks, propane, generator telemetry. |
-| PID76 / PID9C / PIDDD | Open | Active unknown/housekeeping candidates. |
-| PIDEC | Decoded flags | AC/converter present, ignition, related coach flags. |
+## Protocol knowledge versus API support
 
-## Hardware claim line
+An observed opcode is not automatically a supported command. Published native actions are listed in [command actions](../commands.md). In particular, tank-heater relay injection does not configure its Enabled policy, and the bridge has no released native HVAC command action.
 
-Wireless TP board:
+The snapshot schema and source freshness are described in [architecture](../architecture.md). The [research-status guide](../research_status.md) records validation limits and unpublished branches.
 
-- LIN transceiver: MCP2004E.
-- Claim/mute point: FAULT/TXE test pad near the C10 silkscreen.
-- Wiring: ESP GPIO25 -> 1k resistor -> FAULT/TXE test pad, with common ground.
-- Firmware uses open-drain style control: drive low to claim, float/release for normal Wireless TP operation.
-
-## Important finding
-
-The PMM is not the limiting factor. It accepts and executes injected PID5E commands. Some features still have owner-specific behavior elsewhere on the bus. Tank heater is the known example: the touchscreen updates when the PMM reports the heater on, then reasserts its own configured off state, likely because it owns the battery-voltage policy.
+[Legacy build history](CHANGELOG.md) preserves analyzer development through build 013.1. The [root changelog](../../CHANGELOG.md) is the current release history.

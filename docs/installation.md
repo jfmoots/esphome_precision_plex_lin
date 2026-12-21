@@ -1,65 +1,58 @@
 # Installation
 
-## Requirements
+## Requirements and compatibility
 
-- ESPHome 2026.6.4 or newer
-- ESP32 DevKit-compatible board
-- Automotive LIN transceiver suitable for the coach electrical environment
-- Common ground between the ESP32 supply, LIN transceiver, and coach
-- Home Assistant with the ESPHome integration
-- Precision Plex integration v5.5.15 or newer for restart-safe snapshots
+The examples declare ESPHome **2026.6.4** as their minimum version and use an ESP32 DevKit-compatible board with the Arduino framework. BLE caching and response-capable API actions depend on the ESPHome features used by the BLE example; validate that complete example with the installed toolchain.
 
-## Configure the node
+Use a LIN transceiver suitable for the coach electrical environment, common ground, and the claim-line wiring described in [hardware](hardware.md). HA needs the ESPHome integration and permission for this device to perform Home Assistant actions so it can publish events.
 
-1. Copy `esphome/examples/precision_plex_lin_analyzer.yaml` into the ESPHome
-   configuration directory.
-2. Preserve the node name `esphome-web-055454` when upgrading the field-tested
-   bridge. A new installation may choose another stable node name.
-3. Create `secrets.yaml` using `secrets.example.yaml` as the template.
-4. Review the UART and GPIO25 wiring before compiling. On ESP32, use
-   `rx_full_threshold: 1` on the LIN UART for the direct PID5E awning-light
-   test. This lets the firmware see the poll header as each byte arrives.
+| Bridge feature | Firmware milestone | Companion Precision Plex integration milestone |
+| --- | --- | --- |
+| Compact heartbeat merge | v0.6.4 | v5.5.8 |
+| Restart-safe full snapshots and intent age | v0.6.5 | v5.5.15 |
+| Desired-state outputs and leased patio awning | v0.6.6 | v5.5.17 |
+| Leased Bedroom, Sofa and Wardrobe slides | v0.6.7 | v5.5.18 |
+| Native generator actions | v0.6.8 | v5.5.19 |
+| Snapshot clock correction | v0.6.9 | Firmware fix; no HA update required for that correction |
+| Auxiliary HVAC timestamps and bridge BLE pilot | v0.6.10 | Existing snapshot schema and action names retained |
 
-The example pins the external component to `v0.6.10`. Keep production systems
-on a release tag instead of `main` so later repository changes cannot silently
-alter a known-good build.
+The current HA release reviewed alongside this guide is v5.5.25. Earlier pairing milestones do not imply support for all later features.
 
-## Validate and install
+## LIN-only configuration
 
-Run ESPHome validation, compile, and install through the normal ESPHome UI or
-CLI. After boot, verify Home Assistant's Precision Plex `Telemetry Transport`
-reports `lin`, its `lin_event_snapshot_active` attribute is `true`, and the
-new LIN-only HVAC, tank-heater, AC/converter, and ignition entities become
-available as their source PIDs are observed.
+1. Copy [precision_plex_lin_analyzer.yaml](../esphome/examples/precision_plex_lin_analyzer.yaml) into the ESPHome configuration directory.
+2. Choose a stable, unique `lin_bridge_id` and node name. Preserve the existing name when upgrading; the example's name is specific to the reference bridge.
+3. Create local `secrets.yaml` from [secrets.example.yaml](../esphome/examples/secrets.example.yaml).
+4. Review the UART pins, 19200 baud, `rx_full_threshold: 1`, and GPIO25 claim-line wiring.
+5. **Change the checked-in component pin from v0.6.9 to v0.6.10** for the current published release. The project-version substitution alone does not select component code.
+6. Retain the complete `api.actions`, snapshot event, lease-expiry event, and boot-time mute-release configuration.
 
-The Home Assistant integration uses the example's native ESPHome actions for
-desired-state output commands and leased patio-awning and slide movement. Enable the
-bridge to perform Home Assistant actions so it can publish feedback events.
+Use a release tag for normal installations. With `refresh: 0s`, a moving branch is not a reliable way to track ongoing research.
 
-## Generator control
+## BLE-capable configuration
 
-The v0.6.8 example includes the native generator action used by Precision
-Plex integration v5.5.19. When upgrading an existing configuration, add the
-action below to the ESPHome `api.actions` list alongside the existing output
-and motion actions.
+Check out the desired release and use [precision_plex_lin_ble.yaml](../esphome/examples/precision_plex_lin_ble.yaml) in its example directory, beside `awning_ble_test.h` and the relative `../components` directory. Copying only the YAML breaks those local dependencies.
 
-```yaml
-- action: precision_plex_generator_command
-  variables:
-    command_key: string
-    request_id: string
-  then:
-    - lambda: id(lin_bridge).generator_command(command_key, request_id);
-```
+Set `wireless_tp_mac` in local secrets. Pair the bridge using its **BLE Test Pair Wireless TP** button and the touchscreen's **Pair with Mobile** flow. The bridge bond is separate from the HA host's bond. A bonded bridge can reuse its saved bond and GATT cache after an OTA update.
 
-The bridge uses fresh PIDBA status for command acceptance. A missing
-acknowledgement or incomplete burst does not permit a Bluetooth retry.
+This configuration adds the awning-light pilot and diagnostics. It does not add bridge-native thermostat control. See [commands](commands.md#bridge-ble-pilot).
 
-## Updating
+## Validate, install, and check
 
-1. Change the external-component `ref` to the new release tag.
-2. Review the changelog for hardware, entity-contract, or integration changes.
-3. Validate and install the ESPHome node.
-4. Update the Precision Plex Home Assistant integration when the release notes
-   specify a paired version.
-5. Verify LIN telemetry, stale-source fallback, and one known movement state.
+Use ESPHome validation and compilation before flashing. After startup:
+
+- Check the component log version, not just the configured project label.
+- Confirm snapshot events arrive with the intended `bridge_id`.
+- Check HA's Telemetry Transport, event heartbeat, LIN bus health, and individual source freshness.
+- Verify that configured native API actions are available.
+- Confirm decoded state against the coach controls before performing a supervised functional test.
+
+A whole-firmware validation/compile is distinct from Markdown or YAML syntax checks. The documentation cleanup does not itself establish a new firmware build or hardware acceptance result.
+
+## Updating an existing node
+
+Review the [changelog](../CHANGELOG.md), select the release tag or matching local checkout, and merge required example actions/events into the local configuration. Changing only the component pin does not add missing YAML API actions.
+
+Bind **ESPHome LIN bridge ID** in the HA integration options when more than one coach or bridge is present. Keep each bridge ID unique.
+
+Use the factory controls to verify physical state after any ambiguous movement result. Research buttons transmit real commands; they are not part of installation validation by default.

@@ -27,7 +27,9 @@ PID1F previously announced an active motion.
 
 ## Notes
 
-All confirmed commands currently use the form `XX 00`, suggesting byte 0 is the command opcode and byte 1 is unused or reserved for these actions.
+The basic toggles and movement commands above use `XX 00`. This does not apply
+to every command family; later HVAC captures include `3E` plus a second-byte
+operation. Do not generalize the unused-byte observation beyond the table.
 
 Motion commands are grouped in the `0x49` through `0x54` range, with gaps that may represent unsupported hardware, stop/cancel functions, service functions, or other coach-specific commands.
 
@@ -40,3 +42,13 @@ Earlier builds attempted PID1F timing sweeps to beat the touchscreen response sl
 The Bluetooth-to-LIN generator commands were observed on PID5E. See the
 [PID5E generator captures](PID5E_BLE_BRIDGE.md#observed-generator-commands).
 The touchscreen's PID1F generator commands remain unmapped.
+
+## HVAC fan-request observations
+
+The Workbench records Front Low/High requests as `3E 81` / `3E 85`
+and Rear Low/High as `3E 91` / `3E 95` on the touchscreen channel.
+Auxiliary fan-state changes can precede PID37 running-state changes.
+
+These observations do not enable general HVAC injection in published firmware.
+See [PID37](PID37_HVAC.md), [PID76](PID76_HVAC_COMMANDS.md), and
+[research status](../research_status.md) for confirmation and ownership limits.

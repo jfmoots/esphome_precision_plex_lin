@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.5.0
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This is the first GitHub-hosted external-component release of the Precision
 Plex LIN Analyzer. It preserves the field-tested behavior of legacy Build
 013.1 while providing a clean, tag-pinned ESPHome installation path.

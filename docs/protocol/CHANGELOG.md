@@ -1,4 +1,6 @@
-# Changelog
+# Legacy Analyzer Build History
+
+> Historical builds through 013.1. Current native motion and generator control supersede earlier pending-work statements. See the [release changelog](../../CHANGELOG.md) and [protocol index](README.md).
 
 ## Build 013.1 - Motion Telemetry Decode Corrections
 

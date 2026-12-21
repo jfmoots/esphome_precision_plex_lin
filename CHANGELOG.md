@@ -1,5 +1,9 @@
 # Changelog
 
+Latest published firmware: **v0.6.10 / build 014.3**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
+
+The Workbench's v0.6.11-rc3 captures are research-branch evidence, not a published release. See [research status](docs/research_status.md).
+
 ## v0.6.10 - Bridge BLE Pilot and HVAC Auxiliary Telemetry
 
 - Publishes changes to each rotating PID9C/PIDDD value and PID37 operating state

@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.6.1 — Change-Driven Snapshot Delivery
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This release pairs with Precision Plex integration v5.5.1 to reduce LIN
 telemetry latency and eliminate redundant Home Assistant updates.
 

@@ -1,69 +1,72 @@
-# PID37 - HVAC Status
+# PID37 - HVAC status
 
-PID37 reports the state of the Precision Plex HVAC zones. A rear setpoint change via the Wireless TP BLE command path was verified on the coach. See [PID9C and PIDDD](UNKNOWN_PIDS.md#pid9c-and-piddd) for comparing auxiliary fan changes with PID37 operating state.
+PID37 has eight payload bytes. Zone 1 is Front and zone 2 is Rear on the reference Georgetown GT5 34M5.
 
-## Fields
+| Payload | Legacy label | Meaning |
+| --- | --- | --- |
+| D0 | B3 | Zone: 01 Front, 02 Rear |
+| D1 | B4 | Selected mode, zone-aware |
+| D2 | B5 | Request, phase, or controller context |
+| D3 | B6 | Selected fan mode in high nibble; running status in low nibble |
+| D4 | B7 | Room temperature, °F |
+| D5 | B8 | Reported setpoint, °F |
+| D6 | B9 | Compressor anti-short-cycle restart delay, seconds |
+| D7 | B10 | 06 observed; meaning open |
 
-| Field | Status |
-|---|---|
-| Zone | Confirmed |
-| B4 Mode | Mostly confirmed |
-| B5 Request / Phase | Partially decoded; `0x50` needs more validation |
-| B6 Operating State | Partially decoded |
-| Room Temp | Confirmed |
-| Setpoint | Confirmed |
-| Compressor Restart Delay Timer | Confirmed |
-| Byte 10 | Constant `0x06` observed |
+Example payload `02 21 10 47 47 41 00 06` reports Rear Cool, Auto selected with High running, room 71 °F, and target 65 °F.
 
-## B4 mode values
+## Selected mode
 
-| Zone | Hex | Decode |
-|---|---:|---|
-| 1 | `00` | Off |
-| 1 | `10` | Auto Heat candidate |
-| 1 | `11` | Heat Pump |
-| 1 | `12` | Furnace |
-| 1 | `20` | Cool |
-| 2 | `01` | Off |
-| 2 | `11` | Heat Pump |
-| 2 | `21` | Cool |
+| Zone | Hex | Observed selection |
+| --- | --- | --- |
+| Front | 00 | Off |
+| Front | 10 | Auto Heat |
+| Front | 11 | Heat Pump |
+| Front | 12 | Furnace |
+| Front | 20 | Cool |
+| Rear | 01 | Off |
+| Rear | 11 | Heat Pump |
+| Rear | 21 | Cool |
 
-## B5 request / phase values
+The Workbench records complete Bluetooth Next Mode cycles on both zones. **The published bridge still emits `auto_heat_candidate` for Front 10** in its string decoder; the later touchscreen observation establishes the selection name without proving all Auto Heat operating behavior.
 
-| Hex | Decode |
-|---:|---|
-| `00` | idle / manual / no active request |
-| `01` | heat pump request/context |
-| `10` | cooling request/context |
-| `04` | furnace heat active |
-| `50` | needs validation: observed with satisfied cooling + restart delay; may be generic satisfied/waiting context |
-| `54` | furnace call / ignition sequence |
+The coach has separate remembered Heat and Cool setpoints. An initial frame after a mode transition may briefly contain the outgoing target before the recalled target arrives. Full power-loss retention remains unverified.
 
-### B5 research note
+## Request / phase context
 
-`0x50` was originally associated with furnace/forced-fan context, but it has also been captured while Zone 1 was in `cool_satisfied` with the compressor restart delay active. Watch for `0x50` during satisfied heating cycles. It may be a generic controller satisfied/waiting context rather than a furnace-specific phase.
+| Hex | Current interpretation |
+| --- | --- |
+| 00 | Idle, manual, or no active request |
+| 01 | Heat-pump request/context |
+| 10 | Cooling request/context |
+| 04 | Furnace heat-active phase |
+| 54 | Furnace call/ignition phase |
+| 50 | Mode-dependent waiting/satisfied context; not exclusively furnace |
 
-## B6 operating state values
+The decoder gives mode-specific Furnace labels where B4 is 12. Outside that mode, 50 remains a candidate generic satisfied/waiting context. Furnace phase is inferred from B5; furnace blower feedback is not confirmed.
 
-| Hex | Decode |
-|---:|---|
-| `00` | off idle |
-| `11` | fan low running |
-| `37` | fan high running |
-| `40` | cool selected / satisfied |
-| `41` | cooling active, low fan |
-| `47` | cooling active, high fan |
-| `50` | heat / furnace selected or waiting |
-| `51` | heat pump active, low fan |
+## Fan selection and running status
 
-## Compressor restart delay
+B6 is two fields, not a single fan-speed enum:
 
-PID37 byte 9 is better described as a compressor anti-short-cycle restart delay timer. Values greater than zero mean the compressor is temporarily prevented from restarting after a stop/satisfied cycle.
+| Nibble | Observed codes |
+| --- | --- |
+| High: selected mode | 0 Off, 1 Low, 3 High, 4 Auto; app-defined Medium 2 is not a verified Georgetown selection |
+| Low: status | 0 no fan-status message, 1 Low running, 7 High running |
 
-## Byte 10
+The Workbench front sweep matched these nibbles against advertised Bluetooth Packet C. Rear Auto stayed selected while actual speed changed.
 
-`0x06` has been observed across all captured operating states so far. Current interpretation: static configuration or reserved field.
+Examples:
 
-## Furnace note
+- `10 → 11`: Low selected before Low is running.
+- `31 → 37`: High selected while Low still runs, then High runs.
+- `47 → 40`: Auto remains selected as the fan becomes idle/satisfied in the recorded Cool test.
+- `41 → 47 → 41`: Auto stays selected while running speed changes Low → High → Low.
 
-PID37 does not appear to report furnace blower state. Furnace phase is inferred from B5 only.
+The published bridge's operating-state string decoder still matches a limited set of whole-byte values. It can label an unhandled combination `unknown` while retaining the raw fan byte in `hvac_zone_N_fan_raw`. It labels 51 Heat Pump Low and 57 Heat Pump High candidate; use mode and phase as context.
+
+## Command confirmation and auxiliary timing
+
+PID37 is the feedback used by the companion HA integration's climate controls. A Bluetooth write acknowledgment proves delivery to Wireless TP, not that the HVAC setting applied.
+
+See [PID76](PID76_HVAC_COMMANDS.md) for the command path and [PID9C/PIDDD](UNKNOWN_PIDS.md#pid9c-and-piddd) for earlier auxiliary observations. Battery-only transitions, direct-selection coverage, and some multi-step timing remain open checks in [research status](../research_status.md).

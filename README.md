@@ -1,46 +1,28 @@
 # ESPHome Precision Plex LIN
 
-ESPHome external component and reference firmware for monitoring a Precision
-Plex motorhome LIN network with an ESP32 and LIN transceiver.
+ESPHome external component and reference firmware for an ESP32/LIN-transceiver bridge on the Precision Plex coach network. The reference installation is a Georgetown GT5 34M5.
 
-The bridge emits versioned events to the `precision_plex` Home Assistant
-integration. The integration creates the coach entities and prefers fresh LIN
-telemetry. Supported output, awning, slide, and generator commands can also
-use LIN, with Bluetooth fallback when the LIN path cannot send the command.
+The bridge publishes LIN snapshots and exposes supported native command actions. The companion [Precision Plex Home Assistant integration](https://github.com/jfmoots/Precision_Plex) creates the coach entities and selects LIN or Bluetooth transport.
 
-## Current release
+## Current status
 
-**v0.6.10** publishes receive-only front and rear HVAC auxiliary changes
-alongside PID37. The release includes the bridge BLE awning-light pilot,
-with saved bonding, persistent GATT caching, passive scanning and connection
-status. The LIN-only configuration is also available.
+The latest published release is **v0.6.10**, build **014.3**, matching the component's version header.
 
-Current telemetry includes:
+- LIN telemetry covers battery voltage, tanks, propane, generator state/runtime, output and motion bits, coach power flags, and both HVAC zones.
+- Native LIN control supports the awning light, water pump, water heater, patio awning, Bedroom/Sofa/Wardrobe slides, and four generator actions.
+- The optional BLE example includes an **awning-light pilot**, saved bonding, persistent GATT caching, passive advertisement reuse, and command disconnect.
+- PID9C/PIDDD auxiliary telemetry and PID37 operating-state changes have timestamps from the same bridge clock. Auxiliary decoding is receive-only.
 
-- House battery voltage
-- Fresh, grey, and black tanks
-- Propane level
-- Generator state and running status
-- Water pump, water heater, tank heater, and awning-light states
-- Patio awning, sofa, bedroom slide, and wardrobe slide movement directions
-- Two HVAC-zone decoders and timestamped PID9C/PIDDD auxiliary telemetry
-- AC/converter and ignition flags
-- Independent per-source freshness in the event contract
-- Normalized PID1F/PID5E command-intent events
+The LIN Workbench contains later observations and **v0.6.11-rc3 research captures**. That firmware is on a research branch, not the latest published release. See [validation and research status](docs/research_status.md).
 
-PIDBA now publishes the complete generator runtime using validated packed BCD.
-The observed `125.4` LIN value matches Bluetooth; the next whole-hour rollover
-will provide final field confirmation of the carry behavior.
+## Choose a configuration
 
-## Installation
+| Configuration | Purpose |
+| --- | --- |
+| [LIN-only example](esphome/examples/precision_plex_lin_analyzer.yaml) | LIN telemetry and native output, motion, and generator actions |
+| [BLE-capable example](esphome/examples/precision_plex_lin_ble.yaml) | The same LIN functions plus the bridge BLE awning-light pilot |
 
-Start with the complete production example:
-
-```text
-esphome/examples/precision_plex_lin_analyzer.yaml
-```
-
-It loads the component from GitHub using a pinned release tag:
+**LIN-only example pin:** the checked-in example currently references `v0.6.9`, despite its v0.6.10 project label. For a v0.6.10 installation, explicitly change its external-component source to:
 
 ```yaml
 external_components:
@@ -54,35 +36,30 @@ external_components:
     refresh: 0s
 ```
 
-Copy `esphome/examples/secrets.example.yaml` to `secrets.yaml`, enter the Wi-Fi
-credentials, validate, and install from ESPHome.
+For the BLE example, check out the desired release and preserve its relative paths to `../components` and `awning_ble_test.h`. It loads local components rather than a Git tag.
 
-For the BLE-capable build, check out this release and use
-[precision_plex_lin_ble.yaml](esphome/examples/precision_plex_lin_ble.yaml).
-Keep it next to its BLE helper header and the checked-out components. Set
-`wireless_tp_mac` in the local secrets file. This variant retains the existing
-ESPHome action names for HA's awning pilot and disconnects after commands.
-Pair once using the bridge's pairing button and the touchscreen's Pair with
-Mobile flow. An already-bonded bridge can use its saved bond on an OTA upgrade.
+Follow [installation](docs/installation.md) and [hardware](docs/hardware.md) before compiling or flashing. Use the example secrets file as a template for local credentials.
 
-The production YAML exposes native command actions and diagnostic buttons.
-The Precision Plex integration creates the decoded coach telemetry entities.
+## Commands and confirmation
 
-See [Installation](docs/installation.md) and [Hardware](docs/hardware.md) for
-the complete procedure and wiring notes.
+Native outputs use desired-state requests confirmed by PID32. Awning and slide commands use renewable leases, local coach-state checks, and PID32 movement/release feedback. Generator requests use PIDBA acceptance feedback; a managed AutoStart/AutoStop sequence can continue after acceptance.
 
-## Safety and command status
+Bluetooth fallback is appropriate only when LIN was unavailable before sending or explicitly reports `not_sent`. Ambiguous delivery or a safety refusal must not trigger an automatic duplicate command. See [command actions](docs/commands.md).
 
-The bridge confirms output changes using fresh PID32 state and acknowledges
-generator commands using PIDBA. Awning and slide actions use a renewable
-lease, local checks for safe coach state, and PID32 feedback for movement and
-release. If a command may have been sent, Home Assistant reports an
-unconfirmed result and ends the request. Use the factory controls to verify
-coach state after an unconfirmed motion stop.
+The bridge BLE pilot covers the awning light only. Current Home Assistant HVAC control uses the HA host's Bluetooth path and LIN PID37 confirmation; it is not a released bridge-native HVAC command feature.
 
-PID1F touchscreen and PID5E Wireless TP command observation continues to
-provide immediate feedback about requests from the factory controls.
+## Known limits
 
-## Repository layout
+- Generator runtime uses validated packed BCD and has matched Bluetooth; whole-hour rollover remains an open field check.
+- The **120 V AC Present** flag can remain off while generator power is usable. It is not a proven universal AC-source detector.
+- Tank-heater relay state is decoded, but the touchscreen owns its Enabled policy. There is no supported native desired-state tank-heater action.
+- Auxiliary HVAC publishers and several field meanings remain open.
+- Protocol mappings and hardware validation are coach-specific.
 
-See [Repository Layout](docs/repository_layout.md).
+## Documentation
+
+Start with the [documentation index](docs/README.md), [protocol index](docs/protocol/README.md), and [changelog](CHANGELOG.md).
+
+The shipped [Workbench dashboard](dashboards/lin_workbench.yaml) is an installation-specific example. The live reference dashboard contains additional research notes; see [dashboard and capture guidance](docs/workbench.md).
+
+Keep factory controls and interlocks intact. Observe motion directly and verify the physical result after an unconfirmed stop.

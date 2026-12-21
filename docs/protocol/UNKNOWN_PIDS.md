@@ -3,13 +3,15 @@
 ## Validation watch: generator runtime rollover
 
 PIDBA now decodes the complete generator runtime from data bytes 1-3 and the
-page low nibble. The `125.4` LIN value exactly matched Bluetooth. Capture the
-future `125.9 -> 126.0` rollover to validate the whole-hour carry behavior.
+page low nibble. The historical `125.4` LIN value matched Bluetooth. A recorded whole-hour
+carry transition remains an open field check; later accumulated readings alone
+do not document it.
 
 ## PID76
 
-Wireless TP HVAC command path for both zones. Rear setpoint was verified on
-the coach. Other operation/zone combinations remain to be tested.
+The Wireless TP HVAC command layout and host-Bluetooth tests are now described
+in [PID76](PID76_HVAC_COMMANDS.md). Both zones have recorded setpoint, mode-cycle,
+and Cool-mode fan-cycle tests. Direct bridge HVAC ownership remains research.
 
 ## PID9C and PIDDD
 
@@ -42,3 +44,10 @@ millisecond uptime clock as `uptime_ms`. Compare values from the same boot
 using unsigned 32-bit differences for clock rollover. An initial timestamp
 marks the first observation. Afterward it marks the last change in that
 position or operating state. Normal heartbeats stay compact.
+
+## Interpretation limits
+
+The fan correlations are recorded observations, not proof of which module
+publishes the slot or that transmitting the same value will command a fan.
+The v0.6.10 auxiliary decoder remains receive-only. See
+[research status](../research_status.md) for pending tests.

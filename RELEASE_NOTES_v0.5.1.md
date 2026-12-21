@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.5.1
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This maintenance release fixes the initial GitHub external-component build on
 current ESPHome/ESP-IDF toolchains.
 

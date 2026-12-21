@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.6.5 — Restart-Safe Snapshot Recovery
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This release restores complete LIN telemetry after Home Assistant restarts
 while the ESP32 bridge remains online.
 

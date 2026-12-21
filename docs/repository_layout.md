@@ -8,6 +8,10 @@ docs/
   architecture.md
   hardware.md
   installation.md
+  README.md                    Documentation index
+  commands.md                  Native action contract and result handling
+  workbench.md                 Dashboard and capture guidance
+  research_status.md           Published versus experimental status
   repository_layout.md
   protocol/                    Reverse-engineered PID references
 
@@ -40,3 +44,7 @@ esphome/
     awning_ble_test.h
     secrets.example.yaml
 ```
+
+The live Workbench's rc3 host-capture helper is on the
+[codex/lin-reset-trace research branch](https://github.com/jfmoots/esphome_precision_plex_lin/tree/codex/lin-reset-trace).
+It is not part of the v0.6.10/main layout above.

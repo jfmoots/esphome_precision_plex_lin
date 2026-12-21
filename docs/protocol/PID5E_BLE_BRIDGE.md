@@ -29,9 +29,10 @@ active.
 | Bedroom slide retract | `13 00` | `53 00` |
 | Bedroom slide extend | `14 00` | `54 00` |
 
-These captures establish the observed command payloads and shared `3F 00`
-release behavior. They support passive state observation, but do not by
-themselves establish a complete safe injection lifecycle for motor controls.
+These captures establish the observed payloads and shared `3F 00` release.
+Native leased patio-awning control shipped in v0.6.6 and slide control in
+v0.6.7. The current lifecycle includes local state checks, renewable leases,
+and PID32 start/stop feedback; use [the native actions](../commands.md).
 
 ## Observed generator commands
 
@@ -47,7 +48,8 @@ responses per button press, followed by the shared idle response `3F 00 62`.
 
 PID32's running bit pulsed during the managed start while the engine was
 quiet. Use the PIDBA state to distinguish acceptance from completion.
-Direct LIN generator transmission awaits coach testing.
+Native LIN generator control shipped in v0.6.8; its release records all four
+actions verified on the deployed coach. Acceptance is not sequence completion.
 
 ## v0.6.3 observation behavior
 
@@ -60,7 +62,8 @@ The bridge now observes this channel without publishing every repeated frame:
 - a locally injected PID5E payload is observed at transmit time and a matching
   echo does not create a second event.
 
-This event observer does not enable slide or awning injection.
+The observer itself is passive. Current native motor actions are a separate
+bounded command path added after v0.6.3.
 
 ## Proven claim/injection path
 
@@ -76,18 +79,24 @@ Build 011.0 proved the following sequence:
 
 The awning-light command works repeatedly using PID5E payload `00 00` and checksum `A1`. The Wireless TP/BLE entities resynchronize immediately after release.
 
-## Current safe test
+## Diagnostic toggle and current native control
 
-Build 012.0 keeps only the safe awning-light test button:
+The historical command-path test remains available:
 
 ```text
 LIN Test PID5E Muted Awning Light Toggle
 ```
 
-This remains the preferred command-path sanity test.
+This sends a real toggle. The current examples also include output and motion
+commissioning buttons; they are not passive diagnostics. Use the integration's
+normal desired-state actions for routine operation.
 
 ## Tank-heater finding
 
 Payload `06 00` was learned from PID1F as tank-heater toggle. Muted PID5E injection proved that the PMM accepts this command and briefly turns the tank heater on. The touchscreen then reasserts its own internally configured state and turns it back off.
 
-Conclusion: PID5E-only tank-heater control is blocked by the touchscreen ownership model, likely because the touchscreen owns the tank-heater voltage policy. The test button has been removed from Build 012.0.
+The relay toggle does not change the touchscreen's **Enabled** policy and can
+be overridden on its next poll. The temporary test button was removed in build
+012.0, and the current native output action does not support tank heater.
+Workbench cargo review found no Wireless TP write path for Enabled; that is a
+reference-coach finding rather than proof about every Precision Plex model.

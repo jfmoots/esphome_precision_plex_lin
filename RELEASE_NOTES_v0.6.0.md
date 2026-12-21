@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.6.0 — Event Telemetry Transport
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This release pairs with Precision Plex Home Assistant integration v5.5.0.
 
 ## Changed

@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.6.4 — Compact Heartbeat Snapshots
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This release keeps rapid LIN bridge-failure detection while sharply reducing
 the size of unchanged heartbeat events sent to Home Assistant.
 

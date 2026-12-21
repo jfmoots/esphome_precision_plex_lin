@@ -29,5 +29,11 @@ FAULT/TXE test pad. Firmware uses open-drain-style behavior:
   response.
 - Never drive this line high.
 
-This path has been proven with the safe awning-light toggle. It is retained for
-command research but is not yet used for motor controls.
+The current native output, leased awning/slide, and generator actions use this
+PID5E claim mechanism. The component releases the claim during setup and after
+bounded command handling. The raw diagnostic toggle also uses this path; it
+transmits a real command.
+
+See [command actions](commands.md) for supported operations and result handling.
+These mappings and GPIO assignments describe the reference installation, not a
+universal Precision Plex wiring harness.

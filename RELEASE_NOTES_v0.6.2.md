@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.6.2 — Complete Generator Runtime Telemetry
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This release completes the LIN-side generator telemetry used by the Precision
 Plex Home Assistant integration.
 

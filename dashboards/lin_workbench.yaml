@@ -20,7 +20,9 @@ views:
 
           - Preferred telemetry: **LIN**
           - Shared-field fallback: **Bluetooth**
-          - Commands: **Bluetooth**
+          - Native commands: **LIN outputs, leased motion and generator actions**
+          - HVAC commands: **HA host Bluetooth + LIN PID37 confirmation**
+          - Optional bridge BLE pilot: **awning light only**
           - Fast requested-state observation: **PID1F + PID5E**
 
       - type: entities
@@ -45,11 +47,6 @@ views:
           | LIN bus active | `{{ state_attr(transport, 'lin_bus_active') }}` |
           | Core telemetry active | `{{ state_attr(transport, 'lin_core_telemetry_active') }}` |
           | Output state active | `{{ state_attr(transport, 'lin_output_state_active') }}` |
-          | Packets/second | `{{ state_attr(transport, 'lin_packets_per_second') }}` |
-          | Known packets | `{{ state_attr(transport, 'lin_known_packets') }}` |
-          | Unknown packets | `{{ state_attr(transport, 'lin_unknown_packets') }}` |
-          | CRC/errors | `{{ state_attr(transport, 'lin_crc_errors') }}` |
-          | Last PID | `{{ state_attr(transport, 'lin_last_pid') }}` |
           | Snapshot sequence | `{{ state_attr(transport, 'lin_snapshot_sequence') }}` |
           | Snapshot reason | `{{ state_attr(transport, 'lin_snapshot_reason') }}` |
           | Command intent capable | `{{ state_attr(transport, 'lin_command_intent_capable') }}` |
@@ -57,6 +54,9 @@ views:
           | Last command source | `{{ state_attr(transport, 'lin_command_source') }}` |
           | Last command | `{{ state_attr(transport, 'lin_command_action') }} {{ state_attr(transport, 'lin_command_key') }}` |
           | Command phase | `{{ state_attr(transport, 'lin_command_phase') }}` |
+
+          High-frequency counters and raw packet details are available through
+          integration Download diagnostics rather than ordinary entity attributes.
 
   - title: Coach
     path: coach-telemetry
@@ -98,6 +98,9 @@ views:
           Complete generator runtime is decoded from PIDBA packed BCD and
           published through the integration. Watch the next whole-hour rollover
           to complete field validation of the carry behavior.
+
+          The AC flag is not a universal power-source detector: it remained off
+          during a Workbench test with usable generator power.
 
   - title: HVAC
     path: hvac
@@ -152,7 +155,7 @@ views:
           |---|---|
           | B4 | Selected HVAC mode; zone-aware |
           | B5 | Request, phase, or controller context |
-          | B6 | Current operating state and fan level |
+          | B6 | High nibble: selected fan mode; low nibble: running status |
           | B7 | Room temperature in °F |
           | B8 | Setpoint in °F |
           | B9 | Compressor anti-short-cycle restart delay |
@@ -210,15 +213,15 @@ views:
           | 0 | `0x10` | Water heater |
           | 0 | `0x40` | Tank heater |
           | 0 | `0x80` | Water pump |
-          | 1 | `0x01` | Sofa extend |
           | 1 | `0x02` | Awning retract |
           | 1 | `0x04` | Awning extend |
-          | 1 | `0x08` | Bedroom slide extend |
-          | 1 | `0x10` | Bedroom slide retract |
           | 1 | `0x80` | Sofa retract |
+          | 2 | `0x01` | Sofa extend |
           | 2 | `0x02` | Wardrobe retract |
           | 2 | `0x04` | Wardrobe extend |
-          | 5 | `0x40` | Generator running |
+          | 2 | `0x08` | Bedroom slide retract |
+          | 2 | `0x10` | Bedroom slide extend |
+          | 6 | `0x40` | Generator running |
 
   - title: Research
     path: research
@@ -227,7 +230,7 @@ views:
       - type: markdown
         title: Firmware Investigation Controls
         content: |
-          The v0.6.x firmware exposes only the controls below. Analyzer results,
+          The controls below are a subset of the v0.6.10 example's diagnostics. Analyzer results,
           raw frames, flight-recorder output, and command correlations are
           written to the **ESPHome device logs**, not Home Assistant entities.
 
@@ -256,11 +259,11 @@ views:
           | `1F` | Command learner | Touchscreen command channel |
           | `32` | Decoded | Output and movement bitmap |
           | `37` | Mostly decoded | Two-zone HVAC status |
-          | `5E` | Investigating | Wireless TP / BLE response slot |
-          | `76` | Unknown | Repeating auxiliary frame |
-          | `9C` | Candidate | Scheduler or HVAC auxiliary |
+          | `5E` | Native commands active | Outputs, leased motion and generator requests |
+          | `76` | HVAC command layout observed | Wireless TP zone, operation, target and sequence |
+          | `9C` | Rear fan correlations observed | Receive-only auxiliary telemetry; publisher open |
           | `BA` | Decoded | Battery, tanks, propane, generator state/runtime |
-          | `DD` | Candidate | Scheduler or housekeeping |
+          | `DD` | Front fan correlations observed | Receive-only auxiliary telemetry; publisher open |
           | `EC` | Decoded | AC/converter and ignition flags |
 
           Validation watch: confirm the generator runtime whole-hour rollover.
@@ -272,12 +275,14 @@ views:
           |---|---|
           | `00 00` | Awning light toggle |
           | `04 00` | Water heater toggle |
-          | `06 00` | Tank heater toggle |
+          | `06 00` | Tank heater relay toggle; touchscreen can override |
           | `07 00` | Water pump toggle |
           | `49 00` / `4A 00` | Patio awning retract / extend |
           | `4F 00` / `50 00` | Sofa slide retract / extend |
           | `51 00` / `52 00` | Wardrobe slide retract / extend |
           | `53 00` / `54 00` | Bedroom slide retract / extend |
 
-          Commands remain on Bluetooth in the Home Assistant integration while
-          LIN command transport and safe stop behavior are investigated.
+          Native LIN commands are available for the supported outputs, leased
+          motion and generator actions. HVAC uses the HA host's Bluetooth path
+          with PID37 confirmation. The optional bridge BLE pilot covers only
+          the awning light. Observed payloads are not all supported native actions.

@@ -6,19 +6,19 @@ PIDBA reports coach telemetry including house battery, tanks, propane, and gener
 
 | LIN field | Decode |
 |---|---|
-| Page high nibble | Generator state |
-| Page low nibble | Generator runtime tenths digit |
-| Data bytes 1-3 | Generator whole hours, little-endian packed BCD |
-| Byte 7 | House battery voltage |
-| Byte 8 high nibble | Propane |
-| Byte 8 low nibble | Fresh tank |
-| Byte 9 high nibble | Black tank |
-| Byte 9 low nibble | Grey tank |
+| D0 high nibble | Generator state |
+| D0 low nibble | Generator runtime tenths digit |
+| D1-D3 | Generator whole hours, little-endian packed BCD |
+| D4 / legacy B7 | House battery voltage |
+| D5 high nibble | Propane |
+| D5 low nibble | Fresh tank |
+| D6 high nibble | Black tank |
+| D6 low nibble | Grey tank |
 
 ## Scaling
 
 ```text
-Battery voltage = raw Byte 7 / 16.0
+Battery voltage = raw D4 / 16.0
 ```
 
 ## Generator runtime
@@ -34,8 +34,9 @@ tenths:     0x4 = 0.4 hours
 runtime:    125.4 hours
 ```
 
-This value matches the independently decoded Bluetooth runtime. The future
-`125.9 -> 126.0` rollover remains the final whole-hour carry validation.
+This value matches the independently decoded Bluetooth runtime. A recorded whole-hour rollover remains an open field check. The historical
+`125.9 -> 126.0` example describes the carry to observe, not a current runtime
+or a scheduled future test.
 
 ## Tank code
 
@@ -55,3 +56,13 @@ This value matches the independently decoded Bluetooth runtime. The future
 0x5 = 75%
 0x6 = 100%
 ```
+
+## Generator state and limits
+
+D0 high-nibble codes include 0 Idle/Off, 1 Running, 4 Manual Starting,
+5 Manual Stopping, 6 Auto Starting, and 7 Auto Stopping. Request acceptance
+and completed engine operation are separate observations.
+
+PID32 D6 bit 0x40 can pulse during a managed start; use PIDBA context when
+interpreting acceptance and sequence completion. Native actions do not configure
+the touchscreen's AGS policy. D7 and the separate 80 page remain open.

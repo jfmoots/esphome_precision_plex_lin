@@ -1,5 +1,7 @@
 # ESPHome Precision Plex LIN v0.6.3 — Unified Command Intent Observer
 
+> Historical release notes. Later firmware supersedes some behavior. See the [current guide](README.md) and [changelog](CHANGELOG.md).
+
 This release adds a low-overhead, edge-driven observer for the two fast command
 channels already present on the Precision Plex LIN bus.
 

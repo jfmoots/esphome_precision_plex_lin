@@ -26,3 +26,11 @@ PID32 reports coach output state bits. It is the primary feedback source for non
 - A PID1F command followed by a PID32 diff can be automatically labeled by the learner.
 - All slide and awning direction bits were revalidated with isolated PID5E/PID32
   flight-recorder captures on 2026-07-20.
+
+The table uses zero-based payload bytes (D0 onward). Movement bits indicate
+direction activity, not slide travel percentage or an awning seated endpoint.
+Position estimates and optional encoder/current-sense endpoints belong to the
+companion integration.
+
+The generator-running bit can pulse during a managed start before sustained
+engine operation. Use [PIDBA](PIDBA_TELEMETRY.md) for sequence context.

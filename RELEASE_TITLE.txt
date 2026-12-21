@@ -1,1 +1,1 @@
-ESPHome Precision Plex LIN v0.6.4 — Compact Heartbeat Snapshots
+ESPHome Precision Plex LIN v0.6.10 — Bridge BLE Pilot and HVAC Auxiliary Telemetry
