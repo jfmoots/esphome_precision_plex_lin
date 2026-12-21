@@ -22,7 +22,7 @@ The LIN Workbench contains later observations and **v0.6.11-rc3 research capture
 | [LIN-only example](esphome/examples/precision_plex_lin_analyzer.yaml) | LIN telemetry and native output, motion, and generator actions |
 | [BLE-capable example](esphome/examples/precision_plex_lin_ble.yaml) | The same LIN functions plus the bridge BLE awning-light pilot |
 
-**LIN-only example pin:** the checked-in example currently references `v0.6.9`, despite its v0.6.10 project label. For a v0.6.10 installation, explicitly change its external-component source to:
+The LIN-only example pins its external component to **v0.6.10**:
 
 ```yaml
 external_components:

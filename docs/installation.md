@@ -24,7 +24,7 @@ The current HA release reviewed alongside this guide is v5.5.25. Earlier pairing
 2. Choose a stable, unique `lin_bridge_id` and node name. Preserve the existing name when upgrading; the example's name is specific to the reference bridge.
 3. Create local `secrets.yaml` from [secrets.example.yaml](../esphome/examples/secrets.example.yaml).
 4. Review the UART pins, 19200 baud, `rx_full_threshold: 1`, and GPIO25 claim-line wiring.
-5. **Change the checked-in component pin from v0.6.9 to v0.6.10** for the current published release. The project-version substitution alone does not select component code.
+5. Confirm the example's external-component pin is **v0.6.10** for the current published release. The project-version substitution alone does not select component code.
 6. Retain the complete `api.actions`, snapshot event, lease-expiry event, and boot-time mute-release configuration.
 
 Use a release tag for normal installations. With `refresh: 0s`, a moving branch is not a reliable way to track ongoing research.
