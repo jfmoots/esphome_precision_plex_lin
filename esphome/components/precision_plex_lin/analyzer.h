@@ -12,6 +12,7 @@
 #include "ec.h"
 #include "pid1f.h"
 #include "command_intent.h"
+#include "hold_trace.h"
 
 namespace precision_plex {
 
@@ -291,6 +292,7 @@ class Analyzer {
         if (tx_capture_active_) publish_post_slot_capture_("bad_frame_during_post_slot_capture");
         coach_state().observe_bad_frame();
         count_bad_++;
+        if (motion_phase_ == MotionPhase::HOLD) ++hold_trace_.bad;
         int embedded = -1;
         for (int i = 2; i < len - 1; i++) {
           if (f.bytes[i] == 0x00 && f.bytes[i + 1] == 0x55) {
@@ -333,6 +335,7 @@ class Analyzer {
     // External wiring: GPIO25 -> 1k resistor -> Wireless TP MCP2004E FAULT/TXE pad.
     pinMode(WIRELESS_TP_MUTE_GPIO, OUTPUT);
     digitalWrite(WIRELESS_TP_MUTE_GPIO, LOW);
+    if (motion_phase_ == MotionPhase::START) hold_trace_.mute_us = micros();
     wireless_tp_mute_asserted_ = true;
     ESP_LOGW("LIN_MUTE", "Wireless TP claimed on GPIO25: %s", reason ? reason : "asserted");
   }
@@ -340,6 +343,7 @@ class Analyzer {
   void release_wireless_tp_mute_(const char *reason) {
     // Float the line so the Wireless TP board controls/pulls FAULT/TXE normally.
     pinMode(WIRELESS_TP_MUTE_GPIO, INPUT);
+    if (motion_phase_ != MotionPhase::IDLE) hold_trace_.unmute_us = micros();
     wireless_tp_mute_asserted_ = false;
     ESP_LOGW("LIN_MUTE", "Wireless TP claim released on GPIO25: %s", reason ? reason : "released");
   }
@@ -391,6 +395,15 @@ class Analyzer {
   bool motion_extend_ = false;
   bool awning_five_second_test_ = false;
   uint16_t motion_hold_slots_ = 0;
+  // Only the bedroom uses the factory PID5E six-request preamble.
+  // The first write enters HOLD so cancel, safety, duration and lease checks
+  // remain live for all five subsequent requests. Never restart the clock.
+  HoldTrace hold_trace_;
+  uint8_t motion_start_writes_ = 0;
+  uint32_t last_start_ms_ = 0;
+  uint8_t required_starts_() const {
+    return motion_target_ == MotionTarget::BEDROOM ? 6 : 1;
+  }
   bool motion_observed_ = false;
   bool motion_locked_ = false;
   uint32_t motion_started_ms_ = 0;
@@ -498,7 +511,9 @@ class Analyzer {
     motion_extend_ = extend;
     motion_observed_ = false;
     motion_hold_slots_ = 0;
+    motion_start_writes_ = 0;
     motion_started_ms_ = motion_renewed_ms_ = millis();
+    hold_trace_.begin(motion_started_ms_);
     last_renew_received_ms_ = motion_started_ms_;
     accepted_renewals_ = rejected_renewals_ = 0;
     max_accepted_renewal_gap_ms_ = max_process_gap_ms_ = 0;
@@ -520,6 +535,7 @@ class Analyzer {
 
   void release_motion_(const char *status) {
     if (motion_phase_ == MotionPhase::RELEASE) return;
+    hold_trace_.release(millis());
     motion_stop_status_ = status;
     motion_release_ms_ = millis();
     motion_phase_ = MotionPhase::RELEASE;
@@ -563,6 +579,9 @@ class Analyzer {
       lease_expiry_report_ready_ = true;
       ESP_LOGW(motion_tag_(), "Motion lease expired: %s", lease_expiry_report_);
     }
+    hold_trace_.report(motion_tag_(), motion_extend_, status,
+        motion_max_ms_ ? motion_result_(motion_target_).request_id.c_str() : "jog",
+        max_process_gap_ms_, max_accepted_renewal_gap_ms_, accepted_renewals_);
     motion_max_ms_ = 0;
     ESP_LOGI(motion_tag_(), "Motion result: %s", result);
   }
@@ -587,7 +606,12 @@ class Analyzer {
         motion_lease_expired_ = true;
         release_motion_("lease_expired");
       }
-      if (motion_max_ms_ && !motion_observed_ && age >= 350) release_motion_("no_motion");
+      // Keep RC4's 350 ms feedback deadline from the final request.
+      // A missing startup slot must not stretch the preamble indefinitely.
+      if (motion_max_ms_ && motion_start_writes_ < required_starts_() && age >= 600)
+        release_motion_("no_motion");
+      if (motion_max_ms_ && !motion_observed_ && now - last_start_ms_ >= 350)
+        release_motion_("no_motion");
       if (!motion_inputs_safe_(motion_target_)) release_motion_("unsafe");
     }
     if (motion_phase_ == MotionPhase::RELEASE && now - motion_release_ms_ >= 350) {
@@ -617,17 +641,31 @@ class Analyzer {
     const auto phase = motion_phase_;
     const auto &definition = MOTION_TARGETS[static_cast<size_t>(motion_target_)];
     uint8_t opcode = motion_extend_ ? definition.extend_opcode : definition.retract_opcode;
-    if (phase == MotionPhase::HOLD) opcode |= 0x40;
+    const bool repeat_start = phase == MotionPhase::HOLD &&
+                              motion_start_writes_ < required_starts_();
+    if (phase == MotionPhase::HOLD && !repeat_start) opcode |= 0x40;
     if (phase == MotionPhase::RELEASE) {
       opcode = motion_target_ == MotionTarget::AWNING && !motion_extend_ ? 0x09 : 0x3F;
     }
     const uint8_t response[] = {opcode, 0, classic_checksum_(0x5E, opcode, 0)};
+    if (phase == MotionPhase::START) hold_trace_.tx_us = micros();
+    else if (phase == MotionPhase::HOLD && !repeat_start && motion_hold_slots_ == 0)
+      hold_trace_.hold_us = micros();
     uart->write_array(response, sizeof(response));
     uart->flush();
     if (phase == MotionPhase::START) {
+      hold_trace_.tx_done_us = micros();
       motion_phase_ = MotionPhase::HOLD;
       motion_started_ms_ = millis();
+      last_start_ms_ = motion_started_ms_;
+      ++motion_start_writes_;
+      hold_trace_.sent(motion_started_ms_, false);
+    } else if (repeat_start) {
+      last_start_ms_ = millis();
+      ++motion_start_writes_;
+      hold_trace_.sent(last_start_ms_, false);
     } else if (phase == MotionPhase::HOLD) {
+      hold_trace_.sent(millis(), true);
       ++motion_hold_slots_;
       if (!motion_max_ms_ && !awning_five_second_test_ &&
           motion_hold_slots_ >= (motion_extend_ ? 1 : 3)) release_motion_("stopped");
@@ -646,7 +684,11 @@ class Analyzer {
   void observe_motion_pid32_() {
     if (motion_phase_ == MotionPhase::HOLD || motion_phase_ == MotionPhase::RELEASE) {
       const bool moving = moving_(motion_target_, motion_extend_);
+      if (motion_phase_ == MotionPhase::HOLD)
+        hold_trace_.feedback(millis(), moving, motion_observed_);
       if (moving && !motion_observed_) {
+        hold_trace_.active_seen = true;
+        hold_trace_.active_us = micros();
         motion_observed_ = true;
         if (motion_max_ms_ && motion_phase_ == MotionPhase::HOLD) {
           auto &result = motion_result_(motion_target_);
@@ -659,7 +701,7 @@ class Analyzer {
                !moving_(motion_target_, true) && !moving_(motion_target_, false)) {
       const bool ended_without_motion = !motion_observed_ &&
           std::strcmp(motion_stop_status_, "duration_complete") == 0;
-      finish_motion_(motion_observed_ ? "motion and stop confirmed by PID32"
+      finish_motion_(motion_observed_ ? "command active then idle on PID32"
                                                 : "idle confirmed; motion not observed",
                          ended_without_motion ? "no_motion" : motion_stop_status_);
     }
@@ -1032,7 +1074,16 @@ class Analyzer {
     stream_prev2_ = stream_prev1_;
     stream_prev1_ = current_byte;
 
-    if (!wireless_tp_mute_asserted_ || !header_seen || uart->available()) return false;
+    if (!wireless_tp_mute_asserted_ || !header_seen) return false;
+    const auto queued = uart->available();
+    if (motion_phase_ == MotionPhase::START) {
+      const uint32_t now_us = micros();
+      hold_trace_.start_header(now_us, queued != 0);
+    }
+    if (queued) {
+      if (motion_phase_ == MotionPhase::HOLD) hold_trace_.skip(millis(), queued);
+      return false;
+    }
     if (motion_phase_ != MotionPhase::IDLE) return send_motion_slot_(uart);
     if (!generator_request_.empty()) return send_generator_slot_(uart);
     if (pid5e_commands_.empty()) return false;
@@ -1188,6 +1239,8 @@ class Analyzer {
   }
 
   void handle_frame(const Frame &f) {
+    if (f.pid == 0x5E && motion_phase_ == MotionPhase::START)
+      ++hold_trace_.pre_tx_frames;
     CoachState &state = coach_state();
     const std::string raw = raw_string(f);
     state.observe_valid_frame(f.pid, raw);

@@ -6,14 +6,20 @@ The bridge publishes LIN snapshots and exposes supported native command actions.
 
 ## Current status
 
-The latest published release is **v0.6.10**, build **014.3**, matching the component's version header.
+The latest published release is **v0.6.11**, build **015.0**, matching the component's version header.
 
 - LIN telemetry covers battery voltage, tanks, propane, generator state/runtime, output and motion bits, coach power flags, and both HVAC zones.
 - Native LIN control supports the awning light, water pump, water heater, patio awning, Bedroom/Sofa/Wardrobe slides, and four generator actions.
 - The optional BLE example includes an **awning-light pilot**, saved bonding, persistent GATT caching, passive advertisement reuse, and command disconnect.
 - PID9C/PIDDD auxiliary telemetry and PID37 operating-state changes have timestamps from the same bridge clock. Auxiliary decoding is receive-only.
 
-The LIN Workbench contains later observations and **v0.6.11-rc3 research captures**. That firmware is on a research branch, not the latest published release. See [validation and research status](docs/research_status.md).
+Build 015.0 promotes the RC8 slide behavior. The bedroom sends six start requests beginning in the first eligible PID5E slot, with no extra settling delay. The first transmission starts the duration clock. Stop, lease expiry and safety checks remain active through startup. Other covers retain a single start.
+
+The bridge logs hold timing, skipped slots, renewal gaps and PID32 command status. PID32 cannot verify physical travel. RC8 field captures included bedroom extension and retraction with no missed hold slots. Sofa and wardrobe were not physically retested for this release.
+
+Use the v0.6.11 component and matching firmware version substitution together. Existing action names and snapshot schema are unchanged.
+
+See [validation and research status](docs/research_status.md).
 
 ## Choose a configuration
 
@@ -22,14 +28,14 @@ The LIN Workbench contains later observations and **v0.6.11-rc3 research capture
 | [LIN-only example](esphome/examples/precision_plex_lin_analyzer.yaml) | LIN telemetry and native output, motion, and generator actions |
 | [BLE-capable example](esphome/examples/precision_plex_lin_ble.yaml) | The same LIN functions plus the bridge BLE awning-light pilot |
 
-The LIN-only example pins its external component to **v0.6.10**:
+The LIN-only example pins its external component to **v0.6.11**:
 
 ```yaml
 external_components:
   - source:
       type: git
       url: https://github.com/jfmoots/esphome_precision_plex_lin
-      ref: v0.6.10
+      ref: v0.6.11
       path: esphome/components
     components:
       - precision_plex_lin

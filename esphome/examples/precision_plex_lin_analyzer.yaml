@@ -1,5 +1,5 @@
 substitutions:
-  firmware_version: "lin-telemetry-v0.6.10-build014.3-ble-hvac-aux"
+  firmware_version: "lin-telemetry-v0.6.11-build015.0-timed"
   lin_bridge_id: "esphome-web-055454"
 
 esphome:
@@ -85,7 +85,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/jfmoots/esphome_precision_plex_lin
-      ref: v0.6.10
+      ref: v0.6.11
       path: esphome/components
     components:
       - precision_plex_lin

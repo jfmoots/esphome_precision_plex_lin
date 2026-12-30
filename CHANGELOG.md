@@ -1,8 +1,16 @@
 # Changelog
 
-Latest published firmware: **v0.6.10 / build 014.3**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
+Latest published firmware: **v0.6.11 / build 015.0**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
 
 The Workbench's v0.6.11-rc3 captures are research-branch evidence, not a published release. See [research status](docs/research_status.md).
+
+## v0.6.11 - Slide startup and hold diagnostics
+
+Build 015.0 promotes the RC8 slide behavior. The bedroom sends six start requests beginning in the first eligible PID5E slot, with no extra settling delay. The first transmission starts the duration clock. Stop, lease expiry and safety checks remain active through startup. Other covers retain a single start.
+
+The bridge logs hold timing, skipped slots, renewal gaps and PID32 command status. PID32 cannot verify physical travel. RC8 field captures included bedroom extension and retraction with no missed hold slots. Sofa and wardrobe were not physically retested for this release.
+
+Use the v0.6.11 component and matching firmware version substitution together. Existing action names and snapshot schema are unchanged.
 
 ## v0.6.10 - Bridge BLE Pilot and HVAC Auxiliary Telemetry
 
