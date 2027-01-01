@@ -69,3 +69,5 @@ Start with the [documentation index](docs/README.md), [protocol index](docs/prot
 The shipped [Workbench dashboard](dashboards/lin_workbench.yaml) is an installation-specific example. The live reference dashboard contains additional research notes; see [dashboard and capture guidance](docs/workbench.md).
 
 Keep factory controls and interlocks intact. Observe motion directly and verify the physical result after an unconfirmed stop.
+
+For an independent PMM telemetry source see [dedicated receiver wiring and setup](docs/hardware.md#dedicated-pmm-receiver).

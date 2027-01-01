@@ -228,6 +228,7 @@ class PrecisionPlexLinComponent : public Component {
     add_bool_(out, first, "hvac_zone_1_active", zone_1_active);
     add_bool_(out, first, "hvac_zone_2_active", zone_2_active);
     add_bool_(out, first, "command_intent_capable", true);
+#ifndef PRECISION_PLEX_RX_ONLY
     add_bool_(out, first, "output_control_capable", true);
     const auto &output_result = ::precision_plex::global_analyzer().output_command_result();
     const auto &generator_result = ::precision_plex::global_analyzer().generator_command_result();
@@ -256,6 +257,7 @@ class PrecisionPlexLinComponent : public Component {
     add_string_(out, first, "wardrobe_slide_motion_request", wardrobe_result.request_id);
     add_string_(out, first, "wardrobe_slide_motion_status", wardrobe_result.status);
 
+#endif
     // An unchanged snapshot is only a liveness signal. Keep its event payload
     // compact; the Home Assistant integration merges these health fields into
     // the most recent change snapshot.

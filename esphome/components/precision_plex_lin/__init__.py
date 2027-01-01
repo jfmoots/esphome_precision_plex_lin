@@ -21,6 +21,7 @@ SnapshotTrigger = precision_plex_lin_ns.class_(
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(PrecisionPlexLinComponent),
+        cv.Optional("receive_only", default=False): cv.boolean,
         cv.Required(CONF_UART_ID): cv.use_id(uart.UARTComponent),
         cv.Optional(CONF_ON_SNAPSHOT): automation.validate_automation(
             {
@@ -32,6 +33,8 @@ CONFIG_SCHEMA = cv.Schema(
 
 
 async def to_code(config):
+    if config["receive_only"]:
+        cg.add_build_flag("-DPRECISION_PLEX_RX_ONLY")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     uart_parent = await cg.get_variable(config[CONF_UART_ID])
