@@ -1,6 +1,6 @@
 # Bridge documentation
 
-These guides describe published **v0.6.11 / build 015.0**. Later Workbench observations are labeled as research or validation evidence.
+These guides describe published **v0.6.12 / build 016.0**. Later Workbench observations are labeled as research or validation evidence.
 
 - [Installation and version compatibility](installation.md)
 - [Hardware and claim-line wiring](hardware.md)
