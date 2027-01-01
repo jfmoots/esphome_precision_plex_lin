@@ -14,6 +14,50 @@ struct Slide {
   bool ambiguous{}, timing{}, pending{};
   char history[224]{}, staging[224]{};
   unsigned used{};
+  uint8_t permissions{};
+  static constexpr unsigned extra_ids[]={119,44,13,14,154,158,184,210,260};
+  uint64_t values[9]{};
+  uint32_t updated[9]{}, sent{};
+  unsigned cursor{}, expected{};
+  bool fresh(unsigned i,uint32_t now) const {
+    return online(now) && updated[i] && now-updated[i]<150000;
+  }
+  unsigned next_pid(uint32_t now) const {
+    return !polled || now-polled>=30000 ? 43 : extra_ids[cursor];
+  }
+  void requested(unsigned pid,uint32_t now) {
+    if (pid==43) polled=now;
+    else cursor=(cursor+1)%9;
+    expected=pid;
+    sent=now;
+  }
+  bool accept_extra(const uint8_t *data,unsigned len,uint32_t now) {
+    if (!expected || !online(now) || now-sent>2000 || len<3 || len>8 ||
+        PidList::word(data)!=expected) return false;
+    for (unsigned i=0;i<9;i++) {
+      if (expected!=extra_ids[i]) continue;
+      uint64_t v=0;
+      for(unsigned j=2;j<len;j++) v=(v<<8)|data[j];
+      if ((expected==154 && len!=8) || (expected==44 && len>6)) return false;
+      values[i]=v;
+      updated[i]=now;
+      expected=0;
+      return true;
+    }
+    return false;
+  }
+  void describe(unsigned i,uint32_t now,char *out,size_t len) const {
+    if (!fresh(i,now)) { snprintf(out,len,"Unavailable"); return; }
+    const unsigned long long v=values[i];
+    if (i==4) {
+      unsigned y=v>>40,mo=(v>>32)&255,d=(v>>24)&255,h=(v>>16)&255,m=(v>>8)&255,s=v&255;
+      if (mo && mo<=12 && d && d<=31 && h<24 && m<60 && s<60) {
+        snprintf(out,len,"%04u-%02u-%02u %02u:%02u:%02u",2000+y,mo,d,h,m,s); return;
+      }
+    }
+    if (i==4 || i==5) snprintf(out,len,"0x%012llX",v);
+    else snprintf(out,len,"%llu",v);
+  }
   bool online(uint32_t now) const {
     return !ambiguous && network && now-network<3000 && status && now-status<3000 &&
            target.identity && now-target.identity<3000;
@@ -52,6 +96,8 @@ struct Slide {
         reader.active=false;
         timing=false;
         status=target.identity=target.idle=voltage_at=0;
+        polled=cursor=expected=0;
+        std::memset(updated,0,sizeof(updated));
         address=src;
         reader.address=src;
         pending=true;
@@ -71,6 +117,7 @@ struct Slide {
       if (timing && !next) { elapsed=now-began; previous=state; }
       timing=false;
     }
+    permissions=p[0]&0xE0;
     state=next;
     message=PidList::word(p+4);
     status=now;

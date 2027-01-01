@@ -30,6 +30,102 @@ api:
         - lambda: id(sofa_can).read_dtcs(id(sofa_can).bedroom);
 text_sensor:
   - platform: template
+    id: bedroom_output_latch
+    name: Bedroom CAN Output Latch
+    update_interval: never
+  - platform: template
+    id: bedroom_forward_permitted
+    name: Bedroom CAN Forward Permitted
+    update_interval: never
+  - platform: template
+    id: bedroom_reverse_permitted
+    name: Bedroom CAN Reverse Permitted
+    update_interval: never
+  - platform: template
+    id: bedroom_firmware_build
+    name: Bedroom CAN Firmware Build
+    update_interval: never
+  - platform: template
+    id: bedroom_pcb_part
+    name: Bedroom CAN PCB Part
+    update_interval: never
+  - platform: template
+    id: bedroom_motion_lockout
+    name: Bedroom CAN Motion Lockout
+    update_interval: never
+  - platform: template
+    id: bedroom_ignition_behavior
+    name: Bedroom CAN Ignition Behavior
+    update_interval: never
+  - platform: template
+    id: bedroom_park_brake_behavior
+    name: Bedroom CAN Park Brake Behavior
+    update_interval: never
+  - platform: template
+    id: wardrobe_output_latch
+    name: Wardrobe CAN Output Latch
+    update_interval: never
+  - platform: template
+    id: wardrobe_forward_permitted
+    name: Wardrobe CAN Forward Permitted
+    update_interval: never
+  - platform: template
+    id: wardrobe_reverse_permitted
+    name: Wardrobe CAN Reverse Permitted
+    update_interval: never
+  - platform: template
+    id: wardrobe_firmware_build
+    name: Wardrobe CAN Firmware Build
+    update_interval: never
+  - platform: template
+    id: wardrobe_pcb_part
+    name: Wardrobe CAN PCB Part
+    update_interval: never
+  - platform: template
+    id: wardrobe_motion_lockout
+    name: Wardrobe CAN Motion Lockout
+    update_interval: never
+  - platform: template
+    id: wardrobe_ignition_behavior
+    name: Wardrobe CAN Ignition Behavior
+    update_interval: never
+  - platform: template
+    id: wardrobe_park_brake_behavior
+    name: Wardrobe CAN Park Brake Behavior
+    update_interval: never
+  - platform: template
+    id: sofa_output_latch
+    name: Sofa CAN Output Latch
+    update_interval: never
+  - platform: template
+    id: sofa_forward_permitted
+    name: Sofa CAN Forward Permitted
+    update_interval: never
+  - platform: template
+    id: sofa_reverse_permitted
+    name: Sofa CAN Reverse Permitted
+    update_interval: never
+  - platform: template
+    id: sofa_firmware_build
+    name: Sofa CAN Firmware Build
+    update_interval: never
+  - platform: template
+    id: sofa_pcb_part
+    name: Sofa CAN PCB Part
+    update_interval: never
+  - platform: template
+    id: sofa_motion_lockout
+    name: Sofa CAN Motion Lockout
+    update_interval: never
+  - platform: template
+    id: sofa_ignition_behavior
+    name: Sofa CAN Ignition Behavior
+    update_interval: never
+  - platform: template
+    id: sofa_park_brake_behavior
+    name: Sofa CAN Park Brake Behavior
+    update_interval: never
+  - platform: template
     id: sofa_drive
     name: Sofa CAN Drive
     update_interval: never
@@ -91,6 +187,78 @@ text_sensor:
     update_interval: never
 sensor:
   - platform: template
+    id: bedroom_controller_uptime
+    name: Bedroom CAN Controller Uptime
+    update_interval: never
+    accuracy_decimals: 0
+    unit_of_measurement: s
+    device_class: duration
+  - platform: template
+    id: bedroom_regulator_voltage
+    name: Bedroom CAN Regulator Voltage
+    update_interval: never
+    accuracy_decimals: 3
+    unit_of_measurement: V
+    device_class: voltage
+  - platform: template
+    id: bedroom_tx_overflows
+    name: Bedroom CAN TX Overflows
+    update_interval: never
+    accuracy_decimals: 0
+  - platform: template
+    id: bedroom_rx_overflows
+    name: Bedroom CAN RX Overflows
+    update_interval: never
+    accuracy_decimals: 0
+  - platform: template
+    id: wardrobe_controller_uptime
+    name: Wardrobe CAN Controller Uptime
+    update_interval: never
+    accuracy_decimals: 0
+    unit_of_measurement: s
+    device_class: duration
+  - platform: template
+    id: wardrobe_regulator_voltage
+    name: Wardrobe CAN Regulator Voltage
+    update_interval: never
+    accuracy_decimals: 3
+    unit_of_measurement: V
+    device_class: voltage
+  - platform: template
+    id: wardrobe_tx_overflows
+    name: Wardrobe CAN TX Overflows
+    update_interval: never
+    accuracy_decimals: 0
+  - platform: template
+    id: wardrobe_rx_overflows
+    name: Wardrobe CAN RX Overflows
+    update_interval: never
+    accuracy_decimals: 0
+  - platform: template
+    id: sofa_controller_uptime
+    name: Sofa CAN Controller Uptime
+    update_interval: never
+    accuracy_decimals: 0
+    unit_of_measurement: s
+    device_class: duration
+  - platform: template
+    id: sofa_regulator_voltage
+    name: Sofa CAN Regulator Voltage
+    update_interval: never
+    accuracy_decimals: 3
+    unit_of_measurement: V
+    device_class: voltage
+  - platform: template
+    id: sofa_tx_overflows
+    name: Sofa CAN TX Overflows
+    update_interval: never
+    accuracy_decimals: 0
+  - platform: template
+    id: sofa_rx_overflows
+    name: Sofa CAN RX Overflows
+    update_interval: never
+    accuracy_decimals: 0
+  - platform: template
     id: sofa_volts
     name: Sofa CAN Voltage
     unit_of_measurement: V
@@ -141,6 +309,14 @@ interval:
           };
           publish(id(sofa_drive),s.drive(now));
           char buf[64];
+          publish(id(sofa_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
+          publish(id(sofa_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");
+          publish(id(sofa_reverse_permitted),online ? ((s.permissions & 64) ? "Yes" : "No") : "Unavailable");
+          s.describe(4,now,buf,sizeof(buf)); publish(id(sofa_firmware_build),buf);
+          s.describe(5,now,buf,sizeof(buf)); publish(id(sofa_pcb_part),buf);
+          s.describe(6,now,buf,sizeof(buf)); publish(id(sofa_motion_lockout),buf);
+          s.describe(7,now,buf,sizeof(buf)); publish(id(sofa_ignition_behavior),buf);
+          s.describe(8,now,buf,sizeof(buf)); publish(id(sofa_park_brake_behavior),buf);
           snprintf(buf,sizeof(buf),"0x%02X",s.address);
           publish(id(sofa_address),online ? buf : "Unavailable");
           const char *fault = (s.flags & 1) ? "Active" : (s.flags & 2) ? "Stored only" : "None";
@@ -157,6 +333,10 @@ interval:
       - lambda: |-
           auto &s = id(sofa_can).sofa;
           const auto now=millis();
+          id(sofa_controller_uptime).publish_state(s.fresh(0,now) ? s.values[0]/1000.0f : NAN);
+          id(sofa_regulator_voltage).publish_state(s.fresh(1,now) ? s.values[1]/65536.0f : NAN);
+          id(sofa_tx_overflows).publish_state(s.fresh(2,now) ? s.values[2]/1.0f : NAN);
+          id(sofa_rx_overflows).publish_state(s.fresh(3,now) ? s.values[3]/1.0f : NAN);
           id(sofa_volts).publish_state(s.online(now) && s.voltage_at && now-s.voltage_at<90000 ? s.voltage_raw/65536.0f : NAN);
           id(sofa_age).publish_state(s.completed ? (now-s.completed)/1000 : NAN);
           id(sofa_can).refresh(id(sofa_can).sofa);
@@ -171,6 +351,14 @@ interval:
           };
           publish(id(wardrobe_drive),s.drive(now));
           char buf[64];
+          publish(id(wardrobe_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
+          publish(id(wardrobe_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");
+          publish(id(wardrobe_reverse_permitted),online ? ((s.permissions & 64) ? "Yes" : "No") : "Unavailable");
+          s.describe(4,now,buf,sizeof(buf)); publish(id(wardrobe_firmware_build),buf);
+          s.describe(5,now,buf,sizeof(buf)); publish(id(wardrobe_pcb_part),buf);
+          s.describe(6,now,buf,sizeof(buf)); publish(id(wardrobe_motion_lockout),buf);
+          s.describe(7,now,buf,sizeof(buf)); publish(id(wardrobe_ignition_behavior),buf);
+          s.describe(8,now,buf,sizeof(buf)); publish(id(wardrobe_park_brake_behavior),buf);
           snprintf(buf,sizeof(buf),"0x%02X",s.address);
           publish(id(wardrobe_address),online ? buf : "Unavailable");
           const char *fault = (s.flags & 1) ? "Active" : (s.flags & 2) ? "Stored only" : "None";
@@ -188,6 +376,10 @@ interval:
       - lambda: |-
           auto &s = id(sofa_can).wardrobe;
           const auto now=millis();
+          id(wardrobe_controller_uptime).publish_state(s.fresh(0,now) ? s.values[0]/1000.0f : NAN);
+          id(wardrobe_regulator_voltage).publish_state(s.fresh(1,now) ? s.values[1]/65536.0f : NAN);
+          id(wardrobe_tx_overflows).publish_state(s.fresh(2,now) ? s.values[2]/1.0f : NAN);
+          id(wardrobe_rx_overflows).publish_state(s.fresh(3,now) ? s.values[3]/1.0f : NAN);
           id(wardrobe_volts).publish_state(s.online(now) && s.voltage_at && now-s.voltage_at<90000 ? s.voltage_raw/65536.0f : NAN);
           id(wardrobe_age).publish_state(s.completed ? (now-s.completed)/1000 : NAN);
           id(sofa_can).refresh(id(sofa_can).wardrobe);
@@ -202,6 +394,14 @@ interval:
           };
           publish(id(bedroom_drive),s.drive(now));
           char buf[64];
+          publish(id(bedroom_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
+          publish(id(bedroom_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");
+          publish(id(bedroom_reverse_permitted),online ? ((s.permissions & 64) ? "Yes" : "No") : "Unavailable");
+          s.describe(4,now,buf,sizeof(buf)); publish(id(bedroom_firmware_build),buf);
+          s.describe(5,now,buf,sizeof(buf)); publish(id(bedroom_pcb_part),buf);
+          s.describe(6,now,buf,sizeof(buf)); publish(id(bedroom_motion_lockout),buf);
+          s.describe(7,now,buf,sizeof(buf)); publish(id(bedroom_ignition_behavior),buf);
+          s.describe(8,now,buf,sizeof(buf)); publish(id(bedroom_park_brake_behavior),buf);
           snprintf(buf,sizeof(buf),"0x%02X",s.address);
           publish(id(bedroom_address),online ? buf : "Unavailable");
           const char *fault = (s.flags & 1) ? "Active" : (s.flags & 2) ? "Stored only" : "None";
@@ -219,6 +419,10 @@ interval:
       - lambda: |-
           auto &s = id(sofa_can).bedroom;
           const auto now=millis();
+          id(bedroom_controller_uptime).publish_state(s.fresh(0,now) ? s.values[0]/1000.0f : NAN);
+          id(bedroom_regulator_voltage).publish_state(s.fresh(1,now) ? s.values[1]/65536.0f : NAN);
+          id(bedroom_tx_overflows).publish_state(s.fresh(2,now) ? s.values[2]/1.0f : NAN);
+          id(bedroom_rx_overflows).publish_state(s.fresh(3,now) ? s.values[3]/1.0f : NAN);
           id(bedroom_volts).publish_state(s.online(now) && s.voltage_at && now-s.voltage_at<90000 ? s.voltage_raw/65536.0f : NAN);
           id(bedroom_age).publish_state(s.completed ? (now-s.completed)/1000 : NAN);
           id(sofa_can).refresh(id(sofa_can).bedroom);

@@ -2,11 +2,11 @@
 
 ## Slide diagnostics
 
-Append the [Slides view](../dashboards/sofa-diagnostics-view.yaml) to the dashboard views list. Adapt the entity IDs and MAC labels to your installation. The cards require Mushroom. See [receiver setup](pmm-receiver.md#7-install-the-combined-firmware).
+The full example includes Slides. For an existing dashboard, replace the existing Slides entry with the [standalone view](../dashboards/sofa-diagnostics-view.yaml) or append it once if absent. The combined CAN receiver supplies 19 entities per slide. The three interlock codes are configuration values, not live indicators. Adapt the entity IDs and MAC labels to your installation. The cards require Mushroom. See [receiver setup](pmm-receiver.md#7-install-the-combined-firmware).
 
 ## Dashboard example
 
-[lin_workbench.yaml](../dashboards/lin_workbench.yaml) is an optional Home Assistant dashboard with Status, Coach, HVAC, Outputs, and Research views. Replace its reference-installation entity IDs with the actual entities in the target installation.
+[lin_workbench.yaml](../dashboards/lin_workbench.yaml) is an optional Home Assistant dashboard with Status, Coach, HVAC, Outputs, Research, and Slides views. Replace its reference-installation entity IDs with the actual entities in the target installation.
 
 The live reference Workbench has additional notes, climate cards, source-health diagnostics, and experiments that are not all included in this example. Installing the example does not install those local helpers or research firmware.
 

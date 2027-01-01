@@ -37,6 +37,19 @@
       - entity: sensor.precision_plex_lin_receiver_sofa_can_address
         name: CAN address
         icon: mdi:lan
+    - type: entities
+      title: Motor permissions
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_output_latch
+        name: Output fault latch
+        icon: mdi:lock-alert-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_forward_permitted
+        name: Forward permitted
+        icon: mdi:arrow-right-circle-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_reverse_permitted
+        name: Reverse permitted
+        icon: mdi:arrow-left-circle-outline
     - type: history-graph
       title: Drive and LIN signals
       hours_to_show: 1
@@ -50,6 +63,41 @@
     - type: markdown
       content: |
         **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+    - type: entities
+      title: Controller health
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_controller_uptime
+        name: Controller uptime
+        icon: mdi:timer-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_regulator_voltage
+        name: Regulator voltage
+        icon: mdi:flash-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_tx_overflows
+        name: CAN transmit overflows
+        icon: mdi:upload-network-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_rx_overflows
+        name: CAN receive overflows
+        icon: mdi:download-network-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_firmware_build
+        name: Firmware build
+        icon: mdi:calendar-clock
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_pcb_part
+        name: PCB part number
+        icon: mdi:integrated-circuit-chip
+    - type: entities
+      title: Interlock configuration · raw codes
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_motion_lockout
+        name: In motion · PID 184
+        icon: mdi:car-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_ignition_behavior
+        name: Ignition · PID 210
+        icon: mdi:key-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_park_brake_behavior
+        name: Parking brake · PID 260
+        icon: mdi:car-brake-parking
   - type: grid
     cards:
     - type: heading
@@ -119,6 +167,19 @@
       - entity: sensor.precision_plex_lin_receiver_wardrobe_can_address
         name: CAN address
         icon: mdi:lan
+    - type: entities
+      title: Motor permissions
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_output_latch
+        name: Output fault latch
+        icon: mdi:lock-alert-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_forward_permitted
+        name: Forward permitted
+        icon: mdi:arrow-right-circle-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_reverse_permitted
+        name: Reverse permitted
+        icon: mdi:arrow-left-circle-outline
     - type: history-graph
       title: Drive and LIN signals
       hours_to_show: 1
@@ -132,6 +193,41 @@
     - type: markdown
       content: |
         **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+    - type: entities
+      title: Controller health
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_controller_uptime
+        name: Controller uptime
+        icon: mdi:timer-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_regulator_voltage
+        name: Regulator voltage
+        icon: mdi:flash-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_tx_overflows
+        name: CAN transmit overflows
+        icon: mdi:upload-network-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_rx_overflows
+        name: CAN receive overflows
+        icon: mdi:download-network-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_firmware_build
+        name: Firmware build
+        icon: mdi:calendar-clock
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_pcb_part
+        name: PCB part number
+        icon: mdi:integrated-circuit-chip
+    - type: entities
+      title: Interlock configuration · raw codes
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_motion_lockout
+        name: In motion · PID 184
+        icon: mdi:car-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_ignition_behavior
+        name: Ignition · PID 210
+        icon: mdi:key-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_park_brake_behavior
+        name: Parking brake · PID 260
+        icon: mdi:car-brake-parking
   - type: grid
     cards:
     - type: heading
@@ -201,6 +297,19 @@
       - entity: sensor.precision_plex_lin_receiver_bedroom_can_address
         name: CAN address
         icon: mdi:lan
+    - type: entities
+      title: Motor permissions
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_output_latch
+        name: Output fault latch
+        icon: mdi:lock-alert-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_forward_permitted
+        name: Forward permitted
+        icon: mdi:arrow-right-circle-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_reverse_permitted
+        name: Reverse permitted
+        icon: mdi:arrow-left-circle-outline
     - type: history-graph
       title: Drive and LIN signals
       hours_to_show: 1
@@ -214,6 +323,41 @@
     - type: markdown
       content: |
         **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+    - type: entities
+      title: Controller health
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_controller_uptime
+        name: Controller uptime
+        icon: mdi:timer-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_regulator_voltage
+        name: Regulator voltage
+        icon: mdi:flash-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_tx_overflows
+        name: CAN transmit overflows
+        icon: mdi:upload-network-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_rx_overflows
+        name: CAN receive overflows
+        icon: mdi:download-network-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_firmware_build
+        name: Firmware build
+        icon: mdi:calendar-clock
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_pcb_part
+        name: PCB part number
+        icon: mdi:integrated-circuit-chip
+    - type: entities
+      title: Interlock configuration · raw codes
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_motion_lockout
+        name: In motion · PID 184
+        icon: mdi:car-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_ignition_behavior
+        name: Ignition · PID 210
+        icon: mdi:key-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_park_brake_behavior
+        name: Parking brake · PID 260
+        icon: mdi:car-brake-parking
   - type: grid
     cards:
     - type: heading

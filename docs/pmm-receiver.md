@@ -80,7 +80,7 @@ For a split installation use [Precision Plex v5.5.29 or newer](https://github.co
 
 Confirm that Precision Plex Workbench reports fresh core, output, power and both HVAC groups. Verify injector readiness separately. No motion or generator command is needed to check the installation.
 
-To revert, put the original bridge ID back in the bridge field and clear the injector field. For future receiver updates, build and install in ESPHome Builder. The example tracks `receiver-stable`. Set `plex_ref: v0.6.13` to pin the LIN component.
+To revert, put the original bridge ID back in the bridge field and clear the injector field. For future receiver updates, build and install in ESPHome Builder. The example tracks `receiver-stable`. Set `plex_ref: v0.6.14` to pin the LIN component.
 
 ## 5. Add the Lippert CAN cable
 
@@ -135,14 +135,14 @@ For three verified 697096 controllers, substitute **your own** MACs below. The e
 
 ```yaml
 substitutions:
-  plex_ref: v0.6.13
+  plex_ref: v0.6.14
   sofa_mac: "00:00:00:11:11:2C"
   wardrobe_mac: "00:00:00:11:11:31"
   bedroom_mac: "00:00:00:11:11:F1"
 packages:
   receiver:
     url: https://github.com/jfmoots/esphome_precision_plex_lin
-    ref: v0.6.13
+    ref: v0.6.14
     refresh: 0s
     files:
       - esphome/examples/pmm-can-ack.yaml
@@ -150,4 +150,4 @@ packages:
 
 Use `receiver-stable` for **both** refs if you want Builder to fetch the stable configuration and components on the next build. Fetching does not install firmware automatically. Compile locally with private secrets. Never publish a configured binary or credentials.
 
-Verify all three drive states, addresses, voltages and fault record ages in HA. Expect seven entities per slide. For [Precision Plex Workbench](workbench.md), append the [Slides view](../dashboards/sofa-diagnostics-view.yaml) under the dashboard's existing `views` list and adapt entity IDs to your installation. The view uses Mushroom cards. Check LIN freshness and the separate wireless TP command path. A stopped drive cannot confirm an endpoint. No movement test is required for diagnosis.
+Verify all three drive states, addresses, voltages and fault record ages in HA. Expect 19 entities per slide with the ACK package. Allow about a minute of idle time for the first round of [health readings](lippert-capture.md#controller-health-on-the-slides-view). For [Precision Plex Workbench](workbench.md), the full example includes Slides. To upgrade an existing dashboard, replace its Slides entry or add the [Slides view](../dashboards/sofa-diagnostics-view.yaml) under the dashboard's existing `views` list and adapt entity IDs to your installation. The view uses Mushroom cards. Check LIN freshness and the separate wireless TP command path. A stopped drive cannot confirm an endpoint. No movement test is required for diagnosis.

@@ -114,15 +114,17 @@ void Capture::refresh(Slide &slide) {
     read_dtcs(slide);
     return;
   }
-  if (slide.polled && now-slide.polled<30000) return;
+  if (slide.sent && now-slide.sent<4000) return;
+  const unsigned pid=slide.next_pid(now);
   twai_message_t q{};
   q.identifier=0x02800011u | (slide.address<<8);
   q.extd=1;
   q.ss=1;
   q.data_length_code=2;
-  q.data[1]=43;  // battery voltage only
-  slide.polled=now;
-  twai_transmit(&q,0);
+  // PID read: exactly two ID bytes. Never append a value.
+  q.data[0]=uint8_t(pid>>8);
+  q.data[1]=uint8_t(pid);
+  if (twai_transmit(&q,0)==ESP_OK) slide.requested(pid,now);
 }
 
 void Capture::read_dtcs(Slide &slide) {
@@ -200,6 +202,16 @@ void Capture::loop() {
         for (unsigned i=2;i<f.data_length_code;++i) raw=(raw<<8)|f.data[i];
         slide.voltage_raw=raw;
         slide.voltage_at=now;
+      }
+      if (f.extd && !f.rtr && f.identifier==((slide.address<<18)|0x1A011u)) {
+        const auto pid=slide.expected;
+        if (slide.accept_extra(f.data,f.data_length_code,now))
+          ESP_LOGI(TAG,"%s diagnostic PID=%u received",slide.name,pid);
+        else if (pid && now-slide.sent<2000 && f.data_length_code==5 &&
+                 PidList::word(f.data)==0 && PidList::word(f.data+2)==pid) {
+          ESP_LOGW(TAG,"%s PID=%u rejected code=%02X",slide.name,pid,unsigned(f.data[4]));
+          slide.expected=0;
+        }
       }
       if (f.extd && !f.rtr && slide.reader.active && (f.identifier>>18)==slide.address) {
         const auto r=slide.reader.accept(f.identifier,f.data,f.data_length_code,now);

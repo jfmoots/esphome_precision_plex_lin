@@ -298,3 +298,402 @@ views:
           motion and generator actions. HVAC uses the HA host's Bluetooth path
           with PID37 confirmation. The optional bridge BLE pilot covers only
           the awning light. Observed payloads are not all supported native actions.
+
+  - title: Slides
+    path: slides
+    icon: mdi:sofa-outline
+    show_icon_and_title: true
+    type: sections
+    max_columns: 2
+    theme: MooterHome Coach Layout
+    sections:
+    - type: grid
+      cards:
+      - type: heading
+        heading: Sofa slide
+        icon: mdi:sofa-outline
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_sofa_can_drive
+        primary: "{{ states('sensor.precision_plex_lin_receiver_sofa_can_drive') }} · Lippert 697096"
+        secondary: |-
+          {% set c = 'cover.basement_precision_plex_sofa_slide' %}
+          {% set req = state_attr(c,'active_ha_direction') %}
+          {% set pos = state_attr(c,'current_position') %}
+          HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
+          LIN in · {{ states('binary_sensor.basement_precision_plex_sofa_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_sofa_slide_out') }}
+          Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
+        multiline_secondary: true
+        icon: mdi:engine-outline
+        icon_color: "{{ 'teal' if is_state('sensor.precision_plex_lin_receiver_sofa_can_drive','Stopped') else 'blue' if states('sensor.precision_plex_lin_receiver_sofa_can_drive') in ['Extending','Retracting'] else 'amber' }}"
+        tap_action:
+          action: more-info
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_last_drive
+          name: Last observed drive interval
+          icon: mdi:timer-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_voltage
+          name: Controller supply
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_address
+          name: CAN address
+          icon: mdi:lan
+      - type: entities
+        title: Motor permissions
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_output_latch
+          name: Output fault latch
+          icon: mdi:lock-alert-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_forward_permitted
+          name: Forward permitted
+          icon: mdi:arrow-right-circle-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_reverse_permitted
+          name: Reverse permitted
+          icon: mdi:arrow-left-circle-outline
+      - type: history-graph
+        title: Drive and LIN signals
+        hours_to_show: 1
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_drive
+          name: CAN drive
+        - entity: binary_sensor.basement_precision_plex_sofa_slide_in
+          name: LIN in
+        - entity: binary_sensor.basement_precision_plex_sofa_slide_out
+          name: LIN out
+      - type: markdown
+        content: |
+          **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+      - type: entities
+        title: Controller health
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_controller_uptime
+          name: Controller uptime
+          icon: mdi:timer-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_regulator_voltage
+          name: Regulator voltage
+          icon: mdi:flash-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_tx_overflows
+          name: CAN transmit overflows
+          icon: mdi:upload-network-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_rx_overflows
+          name: CAN receive overflows
+          icon: mdi:download-network-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_firmware_build
+          name: Firmware build
+          icon: mdi:calendar-clock
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_pcb_part
+          name: PCB part number
+          icon: mdi:integrated-circuit-chip
+      - type: entities
+        title: Interlock configuration · raw codes
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_motion_lockout
+          name: In motion · PID 184
+          icon: mdi:car-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_ignition_behavior
+          name: Ignition · PID 210
+          icon: mdi:key-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_park_brake_behavior
+          name: Parking brake · PID 260
+          icon: mdi:car-brake-parking
+    - type: grid
+      cards:
+      - type: heading
+        heading: Sofa diagnostics
+        icon: mdi:clipboard-pulse-outline
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_sofa_can_faults
+        primary: "{{ states('sensor.precision_plex_lin_receiver_sofa_can_faults') }}"
+        secondary: "Sofa · 00:00:00:11:11:2C"
+        icon: mdi:alert-circle-outline
+        icon_color: "{{ 'red' if 'Active' in states('sensor.precision_plex_lin_receiver_sofa_can_faults') else 'teal' if is_state('sensor.precision_plex_lin_receiver_sofa_can_faults','None') else 'amber' }}"
+      - type: markdown
+        title: Last complete fault read
+        content: |
+          {% set age=states('sensor.precision_plex_lin_receiver_sofa_can_record_age') %}
+          {% set records=states('sensor.precision_plex_lin_receiver_sofa_can_records') %}
+          {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
+          {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
+
+          {% if ':' in records %}
+          | DTC | Description | Cycles |
+          |:---|:---|---:|
+          {% for entry in records.split(', ') if ':' in entry -%}
+          {% set code, cycles = entry.split(':') -%}
+          | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
+          {% endfor %}
+          {% elif records == 'None' %}No stored codes at last read.{% endif %}
+
+          Cycles are controller power-cycle counters. The live status above can change before the next idle read.
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_records
+          name: Raw records
+          icon: mdi:clipboard-text-clock-outline
+        - entity: sensor.precision_plex_lin_receiver_sofa_can_record_age
+          name: Time since last complete read
+          icon: mdi:clock-outline
+    - type: grid
+      cards:
+      - type: heading
+        heading: Wardrobe slide
+        icon: mdi:wardrobe-outline
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_wardrobe_can_drive
+        primary: "{{ states('sensor.precision_plex_lin_receiver_wardrobe_can_drive') }} · Lippert 697096"
+        secondary: |-
+          {% set c = 'cover.basement_precision_plex_wardrobe_slide' %}
+          {% set req = state_attr(c,'active_ha_direction') %}
+          {% set pos = state_attr(c,'current_position') %}
+          HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
+          LIN in · {{ states('binary_sensor.basement_precision_plex_wardrobe_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_wardrobe_slide_out') }}
+          Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
+        multiline_secondary: true
+        icon: mdi:engine-outline
+        icon_color: "{{ 'teal' if is_state('sensor.precision_plex_lin_receiver_wardrobe_can_drive','Stopped') else 'blue' if states('sensor.precision_plex_lin_receiver_wardrobe_can_drive') in ['Extending','Retracting'] else 'amber' }}"
+        tap_action:
+          action: more-info
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_last_drive
+          name: Last observed drive interval
+          icon: mdi:timer-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_voltage
+          name: Controller supply
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_address
+          name: CAN address
+          icon: mdi:lan
+      - type: entities
+        title: Motor permissions
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_output_latch
+          name: Output fault latch
+          icon: mdi:lock-alert-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_forward_permitted
+          name: Forward permitted
+          icon: mdi:arrow-right-circle-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_reverse_permitted
+          name: Reverse permitted
+          icon: mdi:arrow-left-circle-outline
+      - type: history-graph
+        title: Drive and LIN signals
+        hours_to_show: 1
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_drive
+          name: CAN drive
+        - entity: binary_sensor.basement_precision_plex_wardrobe_slide_in
+          name: LIN in
+        - entity: binary_sensor.basement_precision_plex_wardrobe_slide_out
+          name: LIN out
+      - type: markdown
+        content: |
+          **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+      - type: entities
+        title: Controller health
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_controller_uptime
+          name: Controller uptime
+          icon: mdi:timer-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_regulator_voltage
+          name: Regulator voltage
+          icon: mdi:flash-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_tx_overflows
+          name: CAN transmit overflows
+          icon: mdi:upload-network-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_rx_overflows
+          name: CAN receive overflows
+          icon: mdi:download-network-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_firmware_build
+          name: Firmware build
+          icon: mdi:calendar-clock
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_pcb_part
+          name: PCB part number
+          icon: mdi:integrated-circuit-chip
+      - type: entities
+        title: Interlock configuration · raw codes
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_motion_lockout
+          name: In motion · PID 184
+          icon: mdi:car-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_ignition_behavior
+          name: Ignition · PID 210
+          icon: mdi:key-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_park_brake_behavior
+          name: Parking brake · PID 260
+          icon: mdi:car-brake-parking
+    - type: grid
+      cards:
+      - type: heading
+        heading: Wardrobe diagnostics
+        icon: mdi:clipboard-pulse-outline
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_wardrobe_can_faults
+        primary: "{{ states('sensor.precision_plex_lin_receiver_wardrobe_can_faults') }}"
+        secondary: "Wardrobe · 00:00:00:11:11:31"
+        icon: mdi:alert-circle-outline
+        icon_color: "{{ 'red' if 'Active' in states('sensor.precision_plex_lin_receiver_wardrobe_can_faults') else 'teal' if is_state('sensor.precision_plex_lin_receiver_wardrobe_can_faults','None') else 'amber' }}"
+      - type: markdown
+        title: Last complete fault read
+        content: |
+          {% set age=states('sensor.precision_plex_lin_receiver_wardrobe_can_record_age') %}
+          {% set records=states('sensor.precision_plex_lin_receiver_wardrobe_can_records') %}
+          {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
+          {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
+
+          {% if ':' in records %}
+          | DTC | Description | Cycles |
+          |:---|:---|---:|
+          {% for entry in records.split(', ') if ':' in entry -%}
+          {% set code, cycles = entry.split(':') -%}
+          | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
+          {% endfor %}
+          {% elif records == 'None' %}No stored codes at last read.{% endif %}
+
+          Cycles are controller power-cycle counters. The live status above can change before the next idle read.
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_records
+          name: Raw records
+          icon: mdi:clipboard-text-clock-outline
+        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_record_age
+          name: Time since last complete read
+          icon: mdi:clock-outline
+    - type: grid
+      cards:
+      - type: heading
+        heading: Bedroom slide
+        icon: mdi:bed-outline
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_bedroom_can_drive
+        primary: "{{ states('sensor.precision_plex_lin_receiver_bedroom_can_drive') }} · Lippert 697096"
+        secondary: |-
+          {% set c = 'cover.basement_precision_plex_bedroom_slide' %}
+          {% set req = state_attr(c,'active_ha_direction') %}
+          {% set pos = state_attr(c,'current_position') %}
+          HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
+          LIN in · {{ states('binary_sensor.basement_precision_plex_bed_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_bed_slide_out') }}
+          Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
+        multiline_secondary: true
+        icon: mdi:engine-outline
+        icon_color: "{{ 'teal' if is_state('sensor.precision_plex_lin_receiver_bedroom_can_drive','Stopped') else 'blue' if states('sensor.precision_plex_lin_receiver_bedroom_can_drive') in ['Extending','Retracting'] else 'amber' }}"
+        tap_action:
+          action: more-info
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_last_drive
+          name: Last observed drive interval
+          icon: mdi:timer-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_voltage
+          name: Controller supply
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_address
+          name: CAN address
+          icon: mdi:lan
+      - type: entities
+        title: Motor permissions
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_output_latch
+          name: Output fault latch
+          icon: mdi:lock-alert-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_forward_permitted
+          name: Forward permitted
+          icon: mdi:arrow-right-circle-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_reverse_permitted
+          name: Reverse permitted
+          icon: mdi:arrow-left-circle-outline
+      - type: history-graph
+        title: Drive and LIN signals
+        hours_to_show: 1
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_drive
+          name: CAN drive
+        - entity: binary_sensor.basement_precision_plex_bed_slide_in
+          name: LIN in
+        - entity: binary_sensor.basement_precision_plex_bed_slide_out
+          name: LIN out
+      - type: markdown
+        content: |
+          **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+      - type: entities
+        title: Controller health
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_controller_uptime
+          name: Controller uptime
+          icon: mdi:timer-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_regulator_voltage
+          name: Regulator voltage
+          icon: mdi:flash-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_tx_overflows
+          name: CAN transmit overflows
+          icon: mdi:upload-network-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_rx_overflows
+          name: CAN receive overflows
+          icon: mdi:download-network-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_firmware_build
+          name: Firmware build
+          icon: mdi:calendar-clock
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_pcb_part
+          name: PCB part number
+          icon: mdi:integrated-circuit-chip
+      - type: entities
+        title: Interlock configuration · raw codes
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_motion_lockout
+          name: In motion · PID 184
+          icon: mdi:car-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_ignition_behavior
+          name: Ignition · PID 210
+          icon: mdi:key-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_park_brake_behavior
+          name: Parking brake · PID 260
+          icon: mdi:car-brake-parking
+    - type: grid
+      cards:
+      - type: heading
+        heading: Bedroom diagnostics
+        icon: mdi:clipboard-pulse-outline
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_bedroom_can_faults
+        primary: "{{ states('sensor.precision_plex_lin_receiver_bedroom_can_faults') }}"
+        secondary: "Bedroom · 00:00:00:11:11:F1"
+        icon: mdi:alert-circle-outline
+        icon_color: "{{ 'red' if 'Active' in states('sensor.precision_plex_lin_receiver_bedroom_can_faults') else 'teal' if is_state('sensor.precision_plex_lin_receiver_bedroom_can_faults','None') else 'amber' }}"
+      - type: markdown
+        title: Last complete fault read
+        content: |
+          {% set age=states('sensor.precision_plex_lin_receiver_bedroom_can_record_age') %}
+          {% set records=states('sensor.precision_plex_lin_receiver_bedroom_can_records') %}
+          {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
+          {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
+
+          {% if ':' in records %}
+          | DTC | Description | Cycles |
+          |:---|:---|---:|
+          {% for entry in records.split(', ') if ':' in entry -%}
+          {% set code, cycles = entry.split(':') -%}
+          | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
+          {% endfor %}
+          {% elif records == 'None' %}No stored codes at last read.{% endif %}
+
+          Cycles are controller power-cycle counters. The live status above can change before the next idle read.
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_records
+          name: Raw records
+          icon: mdi:clipboard-text-clock-outline
+        - entity: sensor.precision_plex_lin_receiver_bedroom_can_record_age
+          name: Time since last complete read
+          icon: mdi:clock-outline
