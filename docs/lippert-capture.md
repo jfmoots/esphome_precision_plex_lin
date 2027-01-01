@@ -29,7 +29,7 @@ For rollback install the original receiver image.
    missing ACKs can cause retries. Keep this test brief and stop on faults.
 4. Only after validating the bit rate, a separate build with
    `acknowledge: true` allows hardware ACKs and error signaling on an
-   isolated two-node test bus. There is no polling or slide command code.
+   isolated two-node test bus. The released ACK profile also polls for faults and voltage. It sends no slide commands.
    No frames in silent mode alone does not establish that polling is needed.
 
 ## Reading results
@@ -95,7 +95,7 @@ percentage or motor current was observed in this status payload.
 
 The [opt-in ACK configuration](../esphome/examples/pmm-can-ack.yaml)
 adds the encrypted API action `discover_sofa_pids`. It never starts on
-boot. Only use on this standalone bus with unused source A0. It requests
+boot. Only use on a dedicated bus with unused source A0. It requests
 the PID list (0x10) from idle address 27 hex, product 80, device type 33.
 The inventory action never sends parameter requests or commands.
 Pages are spaced at least 250 ms apart with a 30 second start cooldown.
