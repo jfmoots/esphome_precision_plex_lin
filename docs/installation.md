@@ -17,7 +17,7 @@ Use a LIN transceiver suitable for the coach electrical environment, common grou
 | Auxiliary HVAC timestamps and bridge BLE pilot | v0.6.10 | Existing snapshot schema and action names retained |
 | Bedroom startup and hold diagnostics | v0.6.11 | Timed slides with HA v5.5.28 |
 | Dedicated PMM receiver | v0.6.12 | Split routing with HA v5.5.29 |
-| [Three-slide CAN diagnostics](pmm-receiver.md#7-install-the-combined-firmware) | v0.6.13 | Native ESPHome sensors |
+| [Three-slide CAN diagnostics](pmm-receiver.md#7-install-the-combined-firmware) | v0.6.14 | Native ESPHome sensors |
 
 The reference installation uses Precision Plex v5.5.30. Earlier pairing milestones do not imply support for all later features.
 
@@ -27,7 +27,7 @@ The reference installation uses Precision Plex v5.5.30. Earlier pairing mileston
 2. Choose a stable, unique `lin_bridge_id` and node name. Preserve the existing name when upgrading; the example's name is specific to the reference bridge.
 3. Create local `secrets.yaml` from [secrets.example.yaml](../esphome/examples/secrets.example.yaml).
 4. Review the UART pins, 19200 baud, `rx_full_threshold: 1`, and GPIO25 claim-line wiring.
-5. Confirm the LIN-only example's external-component pin is **v0.6.13** for the current published release. The project-version substitution alone does not select component code.
+5. Confirm the LIN-only example's external-component pin is **v0.6.14** for the current published release. The project-version substitution alone does not select component code.
 6. Retain the complete `api.actions`, snapshot event, lease-expiry event, and boot-time mute-release configuration.
 
 Use a release tag for normal installations. With `refresh: 0s`, a moving branch is not a reliable way to track ongoing research.

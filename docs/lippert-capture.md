@@ -202,7 +202,7 @@ the sofa mapping and still need physical confirmation.
 ## Bedroom diagnostics
 
 The bedroom slide joined at 0x5C with MAC 00:00:00:11:11:F1.
-The three-controller ACK build publishes the same seven entities per
+The initial three-controller ACK build published seven entities per
 slide. Read-only DTC requests are serialized and bound to each MAC.
 The bedroom uses the existing HA bed_slide_in and bed_slide_out signals.
 The direction labels follow the sofa mapping and have not been tested
@@ -213,3 +213,28 @@ was active. Stored DTCs and power-cycle counters were 1587 (3), 1370
 and 1374 (11 each), 1419 and 1430 (14 each). Network flags remained
 02 after reading. These counters do not date or establish the cause
 of the recorded faults.
+
+## Controller health on the Slides view
+
+Each slide uses the device status byte for the output latch (bit 5), forward permission
+(bit 7), and reverse permission (bit 6). These are controller flags. They do not
+confirm physical clearance, travel direction, or an endpoint. Offline slides show
+unavailable values. Stored DTCs can remain present while the output latch is clear.
+
+The ACK profile uses the existing five-second refresh callback per slide, with
+identity, idle, conflict and diagnostic guards. It requests one PID per eligible
+callback, keeping battery voltage on the existing 30-second schedule. Additional
+reads rotate through these IDs. Each PID request has exactly two bytes, the
+big-endian ID alone. Polling pauses for DTC reads. A full rotation normally takes
+about a minute. Extra readings expire after 150 seconds or on loss of connectivity.
+
+| PID | Workbench reading | Representation |
+| --- | --- | --- |
+| 119 | Controller uptime | Milliseconds converted to seconds |
+| 44 | Regulator voltage | Unsigned value divided by 65536 |
+| 13, 14 | CAN transmit and receive overflows | Controller counters, separate from ESP32 bus errors |
+| 154 | Firmware build | Six bytes of date/time, year relative to 2000 |
+| 158 | PCB assembly part | Hexadecimal, padded to 12 digits |
+| 184, 210, 260 | In-motion, ignition, parking brake behavior | Raw configuration values, not live interlock states |
+
+There is no control for changing these values or clearing a fault.

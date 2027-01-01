@@ -11,3 +11,5 @@ clang++ -std=c++17 -Iesphome/components/lippert_capture tests/can_capture.cpp -o
 "$bin"
 clang++ -std=c++17 -Iesphome/components/lippert_capture tests/sofa.cpp -o "$bin"
 "$bin"
+clang++ -std=c++17 -Iesphome/components/lippert_capture tests/slide_health.cpp -o "$bin"
+"$bin"
