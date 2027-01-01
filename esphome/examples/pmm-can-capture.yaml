@@ -1,0 +1,13 @@
+# Silent survey. Inherit the production receiver and its exact LIN settings.
+packages:
+  receiver: !include pmm-lin-rx.yaml
+external_components:
+  - source:
+      type: git
+      url: https://github.com/jfmoots/esphome_precision_plex_lin
+      ref: ${plex_ref}
+      path: esphome/components
+    refresh: 0s
+    components: [lippert_capture]
+lippert_capture:
+  acknowledge: false

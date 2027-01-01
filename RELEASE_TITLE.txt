@@ -1,1 +1,1 @@
-ESPHome Precision Plex LIN v0.6.12 - Dedicated PMM receiver
+ESPHome Precision Plex LIN v0.6.13 - Lippert CAN slide diagnostics

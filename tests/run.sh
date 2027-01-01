@@ -7,3 +7,7 @@ clang++ -std=c++17 -Wno-format-security -Itests -Iesphome/components/precision_p
 "$bin"
 clang++ -std=c++17 -Wno-format-security -DPRECISION_PLEX_RX_ONLY -Itests -Iesphome/components/precision_plex_lin tests/receiver.cpp -o "$bin"
 "$bin"
+clang++ -std=c++17 -Iesphome/components/lippert_capture tests/can_capture.cpp -o "$bin"
+"$bin"
+clang++ -std=c++17 -Iesphome/components/lippert_capture tests/sofa.cpp -o "$bin"
+"$bin"

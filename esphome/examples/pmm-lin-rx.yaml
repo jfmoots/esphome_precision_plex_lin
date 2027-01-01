@@ -1,3 +1,5 @@
+substitutions:
+  plex_ref: receiver-stable
 esphome:
   name: pmm-lin-rx
   friendly_name: Precision Plex LIN Receiver
@@ -21,7 +23,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/jfmoots/esphome_precision_plex_lin
-      ref: receiver-stable
+      ref: ${plex_ref}
       path: esphome/components
     refresh: 0s
     components: [precision_plex_lin]
