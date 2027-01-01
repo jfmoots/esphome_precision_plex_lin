@@ -225,6 +225,7 @@ class Analyzer {
       uint8_t c;
       if (!uart->read_byte(&c)) break;
 
+#ifndef PRECISION_PLEX_RX_ONLY
       // Build 010.6 fast-path: when a PID5E command is queued, react to the
       // raw byte stream as soon as the PMM header 00 55 5E is observed.  The
       // older parser-level TX waited until normal frame processing, which let
@@ -233,6 +234,9 @@ class Analyzer {
       // maintenance so the response can start as early as possible.
       const bool fast_pid5e_tx_sent = maybe_send_pending_pid5e_fast_response_(uart, c);
 
+#else
+      constexpr bool fast_pid5e_tx_sent = false;
+#endif
       // PID1F response timing was useful during the touchscreen race.  It is
       // intentionally disabled in 010.6 to reduce per-byte latency while
       // testing the PID5E fast-response path.
@@ -255,12 +259,14 @@ class Analyzer {
 
       uint8_t pid = buf_[2];
 
+#ifndef PRECISION_PLEX_RX_ONLY
       // Build 009.7: slot-timed PID1F TX.
       // Do not initiate a complete LIN frame asynchronously.  Queue a payload,
       // then respond only when the PMM has just issued the PID1F header
       // (BREAK/SYNC/PID observed here as 00 55 1F).
       maybe_send_pending_pid1f_slot_response_(uart, pid);
 
+#endif
       int len = expected_len(pid);
       if (len == 0) {
         coach_state().observe_unknown_pid(pid);
@@ -331,6 +337,7 @@ class Analyzer {
   bool wireless_tp_mute_asserted_ = false;
 
   void assert_wireless_tp_mute_(const char *reason) {
+#ifndef PRECISION_PLEX_RX_ONLY
     // Open-drain style: drive LOW to claim, never drive HIGH.
     // External wiring: GPIO25 -> 1k resistor -> Wireless TP MCP2004E FAULT/TXE pad.
     pinMode(WIRELESS_TP_MUTE_GPIO, OUTPUT);
@@ -338,14 +345,17 @@ class Analyzer {
     if (motion_phase_ == MotionPhase::START) hold_trace_.mute_us = micros();
     wireless_tp_mute_asserted_ = true;
     ESP_LOGW("LIN_MUTE", "Wireless TP claimed on GPIO25: %s", reason ? reason : "asserted");
+#endif
   }
 
   void release_wireless_tp_mute_(const char *reason) {
+#ifndef PRECISION_PLEX_RX_ONLY
     // Float the line so the Wireless TP board controls/pulls FAULT/TXE normally.
     pinMode(WIRELESS_TP_MUTE_GPIO, INPUT);
     if (motion_phase_ != MotionPhase::IDLE) hold_trace_.unmute_us = micros();
     wireless_tp_mute_asserted_ = false;
     ESP_LOGW("LIN_MUTE", "Wireless TP claim released on GPIO25: %s", reason ? reason : "released");
+#endif
   }
 
   std::vector<uint8_t> buf_;
@@ -651,8 +661,10 @@ class Analyzer {
     if (phase == MotionPhase::START) hold_trace_.tx_us = micros();
     else if (phase == MotionPhase::HOLD && !repeat_start && motion_hold_slots_ == 0)
       hold_trace_.hold_us = micros();
+#ifndef PRECISION_PLEX_RX_ONLY
     uart->write_array(response, sizeof(response));
     uart->flush();
+#endif
     if (phase == MotionPhase::START) {
       hold_trace_.tx_done_us = micros();
       motion_phase_ = MotionPhase::HOLD;
@@ -770,8 +782,10 @@ class Analyzer {
     const uint8_t b0 = release ? 0x3F : 0x3E;
     const uint8_t b1 = release ? 0x00 : generator_opcode_;
     const uint8_t response[] = {b0, b1, classic_checksum_(0x5E, b0, b1)};
+#ifndef PRECISION_PLEX_RX_ONLY
     uart->write_array(response, sizeof(response));
     uart->flush();
+#endif
     ESP_LOGI("LIN_GENERATOR", "TX %02X %02X %02X", b0, b1, response[2]);
     if (release) {
       delayMicroseconds(100);
@@ -1105,8 +1119,10 @@ class Analyzer {
     const uint8_t response[] = {command.b0, command.b1, checksum};
 
     if (command.delay_us > 0) delayMicroseconds(command.delay_us);
+#ifndef PRECISION_PLEX_RX_ONLY
     uart->write_array(response, sizeof(response));
     uart->flush();
+#endif
     delayMicroseconds(100);
     release_wireless_tp_mute_("PID5E fast TX complete");
     pid5e_fast_loop_.stop();
@@ -1168,8 +1184,10 @@ class Analyzer {
     // sweep timing to learn whether the factory touchscreen is winning or
     // colliding in this response slot.
     if (pending_slot_delay_us_ > 0) delayMicroseconds(pending_slot_delay_us_);
+#ifndef PRECISION_PLEX_RX_ONLY
     uart->write_array(response, sizeof(response));
     uart->flush();
+#endif
     command_intent_.observe_pid1f(pending_slot_b0_, pending_slot_b1_);
 
     ESP_LOGW("LIN_TX", "PID1F slot response #%lu: %s", (unsigned long) state.lin_tx_count, attempt);

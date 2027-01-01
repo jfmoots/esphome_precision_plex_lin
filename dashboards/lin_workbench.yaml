@@ -7,16 +7,28 @@ views:
       - type: markdown
         title: Current Architecture
         content: |
-          ## Event-only LIN bridge
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set tx = state_attr(t, 'lin_injector_id') %}
+          {% if tx %}
+          ## PMM telemetry and wireless TP injection
 
-          ESPHome Precision Plex LIN v0.6.x sends a versioned event snapshot to
-          Home Assistant. The **Precision Plex integration owns decoded
-          telemetry entities, freshness, and LIN/Bluetooth source selection**.
+          The PMM receiver supplies LIN readings. The wireless TP bridge
+          handles native commands, timing and acknowledgments.
 
-          The firmware intentionally no longer publishes individual decoded
-          sensors, raw-frame text sensors, or analyzer counters as ESPHome
-          entities. Detailed protocol investigation remains available in the
-          ESPHome device logs.
+          | Device | Heartbeat | LIN traffic |
+          |---|---|---|
+          | Receiver · {{ state_attr(t, 'lin_bridge_id') or 'Waiting' }} | {{ 'Online' if state_attr(t,'lin_event_snapshot_active') else 'Missing' }} | {{ 'Active' if state_attr(t,'lin_bus_active') else 'Check bus' }} |
+          | Injector · {{ tx }} | {{ 'Online' if state_attr(t,'lin_injector_fresh') else 'Missing' }} | {{ 'Active' if state_attr(t,'lin_injector_bus_active') else 'Check bus' }} |
+
+          **Native commands** · {{ 'Ready' if state_attr(t, 'lin_injector_actions_ready') else 'Check command paths' }}
+          {% else %}
+          ## Single LIN bridge
+
+          The selected bridge handles telemetry and native commands.
+          {% endif %}
+
+          Precision Plex owns the decoded entities, freshness checks and
+          source selection. Existing dashboards use the same entity IDs.
 
           - Preferred telemetry: **LIN**
           - Shared-field fallback: **Bluetooth**
