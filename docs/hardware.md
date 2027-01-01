@@ -38,12 +38,16 @@ See [command actions](commands.md) for supported operations and result handling.
 These mappings and GPIO assignments describe the reference installation, not a
 universal Precision Plex wiring harness.
 
+## Optional Lippert CAN bus
+
+[CAN wiring, daisy chains and termination](pmm-receiver.md#5-add-the-lippert-can-cable) covers J5, both 697096 data ports, JP1 and the far-end plug. See [GitHub package setup](pmm-receiver.md#7-install-the-combined-firmware).
+
 ## Dedicated PMM receiver
 
 [Complete receiver build guide](pmm-receiver.md)
 
 The [ESP32-S3 receiver example](../esphome/examples/pmm-lin-rx.yaml) targets
-SK Pang ESP32S3-CAN-LIN Rev B. Leave JP3 open. The working COM1 Cat5 lead
+SK Pang ESP32S3-CAN-LIN. Check the revision-specific JP3 notes in the guide above. The working COM1 Cat5 lead
 uses solid green for +12 V (J6 pin 4), white/green for ground (3) and solid
 blue for LIN (2). Leave pin 1 empty. Verify the actual cable before connecting.
 These colors describe one installation. They do not define a universal RJ pinout.

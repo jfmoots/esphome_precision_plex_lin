@@ -1,4 +1,8 @@
-# LIN Workbench and captures
+# Precision Plex Workbench and captures
+
+## Slide diagnostics
+
+Append the [Slides view](../dashboards/sofa-diagnostics-view.yaml) to the dashboard views list. Adapt the entity IDs and MAC labels to your installation. The cards require Mushroom. See [receiver setup](pmm-receiver.md#7-install-the-combined-firmware).
 
 ## Dashboard example
 

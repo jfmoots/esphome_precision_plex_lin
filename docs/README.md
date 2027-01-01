@@ -1,8 +1,9 @@
 # Bridge documentation
 
-These guides describe published **v0.6.12 / build 016.0**. Later Workbench observations are labeled as research or validation evidence.
+These guides describe published **v0.6.13 / build 017.0**. Later Workbench observations are labeled as research or validation evidence.
 
-- [Build a dedicated PMM receiver](pmm-receiver.md)
+- [PMM and CAN wiring](pmm-receiver.md)
+- [Slide diagnostics](lippert-capture.md)
 
 - [Installation and version compatibility](installation.md)
 - [Hardware and claim-line wiring](hardware.md)
