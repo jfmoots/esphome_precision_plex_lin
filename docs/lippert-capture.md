@@ -205,8 +205,8 @@ The bedroom slide joined at 0x5C with MAC 00:00:00:11:11:F1.
 The initial three-controller ACK build published seven entities per
 slide. Read-only DTC requests are serialized and bound to each MAC.
 The bedroom uses the existing HA bed_slide_in and bed_slide_out signals.
-The direction labels follow the sofa mapping and have not been tested
-by moving the bedroom slide.
+The bedroom extension below matched the sofa mapping. Bedroom
+retraction was not tested.
 
 Two complete reads on 2027-01-01 matched across all 19 entries. None
 was active. Stored DTCs and power-cycle counters were 1587 (3), 1370
@@ -238,3 +238,33 @@ about a minute. Extra readings expire after 150 seconds or on loss of connectivi
 | 184, 210, 260 | In-motion, ignition, parking brake behavior | Raw configuration values, not live interlock states |
 
 There is no control for changing these values or clearing a fault.
+
+## Bedroom extension with simultaneous LIN and CAN capture
+
+One HA extension from the closed estimate used a 29.0 s full-open timer and
+zero padding. The bedroom controller was last in the CAN chain. This was
+the installed development receiver, before the 017.1 source release.
+
+| Signal | Observation |
+| --- | --- |
+| Bedroom device status, CAN 0x35C | C0 → C3 → C0, 26.36 s of drive as measured by the receiver |
+| LIN PID32 bedroom out | Receiver uptime 544379 to 572864 ms, 28.485 s asserted |
+| LIN PID5E | 19 logged 54 00 hold frames after the receiver published Stopped |
+| HA state changes | CAN Stopped preceded LIN out off by 1.735 s and cover open by 1.738 s |
+
+The configured timer exceeded the observed drive interval by 2.64 s. This is
+not the post-stop hold duration because the timer, drive and LIN status start
+at different times. The receiver log spans about 1.65 s from the Stopped
+publication to the last logged hold. Log batching limits timestamp accuracy.
+These are repeated bus frames, not separate HA service calls.
+
+Over a 26.84 s moving window, the PMM receiver and wireless TP board each
+counted 2,391 valid LIN frames. The PMM receiver saw 444–446 frames per five
+seconds in steady motion compared with about 501 at idle. Its 74.925 s
+measurement contained 7,182 valid frames, no CRC errors, no unknown packets
+and no snapshot sequence gaps. CAN missed and overrun counts stayed at zero.
+The cumulative bus error counter remained at 11 across the move.
+
+No independent endpoint switch or position measurement was available. A
+drive stop can also occur before full extension. Do not use it alone to
+declare an endpoint. This test left timing and control behavior unchanged.

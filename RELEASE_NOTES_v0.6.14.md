@@ -10,4 +10,4 @@ The [full Workbench](https://github.com/jfmoots/esphome_precision_plex_lin/blob/
 
 Build the [ACK receiver package](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.14/docs/pmm-receiver.md#7-install-the-combined-firmware) with your own ESPHome secrets. Allow about a minute of idle time for the first readings. No integration or injector update is required. No slide movement, fault clearing or controller setting writes were added.
 
-The development build received all nine additional PID replies from each of three Lippert 697096 controllers. Only the sofa direction mapping has been physically verified. The release is distributed as source.
+The development build received all nine additional PID replies from each of three Lippert 697096 controllers. A [bedroom extension capture](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.14/docs/lippert-capture.md#bedroom-extension-with-simultaneous-lin-and-can-capture) shows continued LIN holds after CAN drive stopped. Timing and movement controls are unchanged. The release is distributed as source.
