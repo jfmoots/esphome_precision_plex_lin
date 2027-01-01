@@ -1,0 +1,90 @@
+#include <cassert>
+#include "samples.h"
+#include "dtc_reader.h"
+#include "motor_reads.h"
+using esphome::lippert_capture::Samples;
+int main() {
+  using esphome::lippert_capture::PidList;
+  static_assert(PidList::REQUEST == 0x02802710 && PidList::RESPONSE == 0x009DA010);
+  PidList list;
+  assert(!list.start(3000));
+  uint8_t identity[] = {0,80,39,33,0,0,1,0};
+  uint8_t status[] = {0xC0,255,255,255,0,0};
+  list.observe(0x227, identity, 8, 3001);
+  list.observe(0x327, status, 6, 3002);
+  using esphome::lippert_capture::DtcReader;
+  DtcReader dtc;
+  assert(!dtc.start(3003,list));
+  uint8_t net[] = {2,19,0,0,0,17,17,44};
+  dtc.observe(net,8,3003);
+  assert(dtc.start(3004,list));
+  auto q=dtc.query();
+  assert(q.id==0x02802731 && q.len==1 && q.first==0);
+  uint8_t reply[]={0,0,0,3,0,0,0,0};
+  dtc.waiting=true;
+  assert(dtc.accept(0x009DA030,reply,8,3005)==DtcReader::IGNORE);
+  assert(dtc.accept(0x009DA031,reply,8,3005)==DtcReader::COUNT && dtc.count==3);
+  for(unsigned i=0;i<2;i++) {
+    q=dtc.query();
+    assert(q.id==0x02802730 && q.len==2 && q.first==0 && q.second==i);
+    dtc.waiting=true;
+    reply[1]=i;
+    assert(dtc.accept(0x009DA030,reply,8,3006+i)==DtcReader::PAGE);
+  }
+  assert(!dtc.active && !dtc.start(3008,list));
+  net[7]=45;
+  dtc.observe(net,8,3009);
+  assert(!dtc.ready(3010,list));
+  using esphome::lippert_capture::MotorReads;
+  static_assert(MotorReads::request == 0x02802711 && MotorReads::response == 0x009DA011);
+  MotorReads reads;
+  assert(reads.start(3003,list));
+  uint8_t voltage[] = {0,43,12,0,0};
+  uint8_t rejection[] = {0,0,0,167,4,0,0};
+  assert(!reads.matches(voltage,5));
+  reads.waiting=true;
+  assert(reads.matches(voltage,5));
+  reads.advance(3010);
+  reads.waiting=true;
+  assert(!reads.matches(voltage,5) && reads.matches(rejection,5) && reads.matches(rejection,7));
+  assert(!reads.matches(rejection,0) && !reads.matches(voltage,9));
+  assert(!reads.matches(rejection,1) && !reads.matches(rejection,4));
+  rejection[3]=168;
+  assert(!reads.matches(rejection,5));
+  reads.stop();
+  assert(!reads.start(3020,list));
+  assert(list.start(3003) && !list.start(3004));
+  uint8_t page[] = {0,0,0,3,0,0,167,1};
+  list.waiting = true;
+  assert(list.accept(page, 8, 3010) == PidList::MORE && list.count == 3);
+  list.waiting = true;
+  assert(list.accept(page, 8, 3011) == PidList::IGNORE);
+  page[1] = 1;
+  assert(list.accept(page, 8, 3012) == PidList::DONE && !list.active);
+  assert(!list.start(3013) && !list.ready(6000));
+  status[0] = 0xC2;
+  list.observe(0x327,status,6,3014);
+  assert(!list.ready(3015));
+  MotorReads blocked;
+  assert(!blocked.start(3015,list));
+  status[0] = 0xC0;
+  list.observe(0x327,status,6,3016);
+  list.observe(0x2A0,identity,8,3017);
+  assert(!list.ready(3018));
+  Samples s;
+  uint8_t bytes[8]{};
+  assert(!s.next());
+  s.add(1, false, false, 8, bytes, 1);
+  s.add(1, true, false, 8, bytes, 2);
+  s.add(1, false, true, 8, bytes, 3);
+  bytes[7] = 42;
+  for (int i = 0; i < 100000; ++i) s.add(1, false, false, 8, bytes, 4);
+  auto a = s.next();
+  assert(a && a->changes == 1 && a->count == 100001 && a->bytes[7] == 42);
+  s.add(1, false, false, 0, bytes, 5);
+  assert(s.next()->extended);
+  assert(s.next()->remote);
+  assert(s.next()->changes == 2 && !s.next());
+  for (unsigned i = 2; i <= 64; ++i) s.add(i, false, false, 15, bytes, 6);
+  assert(s.used == 64 && s.untracked == 2 && s.total == 100067);
+}

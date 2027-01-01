@@ -1,0 +1,224 @@
+# MAC-bound sofa, wardrobe and bedroom diagnostics. No movement or fault clearing.
+substitutions:
+  sofa_mac: "00:00:00:11:11:2C"
+  wardrobe_mac: "00:00:00:11:11:31"
+  bedroom_mac: "00:00:00:11:11:F1"
+packages:
+  capture: !include pmm-can-capture.yaml
+lippert_capture:
+  id: sofa_can
+  acknowledge: true
+  sofa_mac: ${sofa_mac}
+  wardrobe_mac: ${wardrobe_mac}
+  bedroom_mac: ${bedroom_mac}
+api:
+  actions:
+    - action: discover_sofa_pids
+      then:
+        - lambda: id(sofa_can).discover();
+    - action: read_sofa_motor_pids
+      then:
+        - lambda: id(sofa_can).read_motors();
+    - action: read_sofa_dtcs
+      then:
+        - lambda: id(sofa_can).read_dtcs(id(sofa_can).sofa);
+    - action: read_wardrobe_dtcs
+      then:
+        - lambda: id(sofa_can).read_dtcs(id(sofa_can).wardrobe);
+    - action: read_bedroom_dtcs
+      then:
+        - lambda: id(sofa_can).read_dtcs(id(sofa_can).bedroom);
+text_sensor:
+  - platform: template
+    id: sofa_drive
+    name: Sofa CAN Drive
+    update_interval: never
+  - platform: template
+    id: sofa_faults
+    name: Sofa CAN Faults
+    update_interval: never
+  - platform: template
+    id: sofa_history
+    name: Sofa CAN Records
+    update_interval: never
+  - platform: template
+    id: sofa_address
+    name: Sofa CAN Address
+    update_interval: never
+  - platform: template
+    id: sofa_last
+    name: Sofa CAN Last Drive
+    update_interval: never
+  - platform: template
+    id: wardrobe_drive
+    name: Wardrobe CAN Drive
+    update_interval: never
+  - platform: template
+    id: wardrobe_faults
+    name: Wardrobe CAN Faults
+    update_interval: never
+  - platform: template
+    id: wardrobe_history
+    name: Wardrobe CAN Records
+    update_interval: never
+  - platform: template
+    id: wardrobe_address
+    name: Wardrobe CAN Address
+    update_interval: never
+  - platform: template
+    id: wardrobe_last
+    name: Wardrobe CAN Last Drive
+    update_interval: never
+  - platform: template
+    id: bedroom_drive
+    name: Bedroom CAN Drive
+    update_interval: never
+  - platform: template
+    id: bedroom_faults
+    name: Bedroom CAN Faults
+    update_interval: never
+  - platform: template
+    id: bedroom_history
+    name: Bedroom CAN Records
+    update_interval: never
+  - platform: template
+    id: bedroom_address
+    name: Bedroom CAN Address
+    update_interval: never
+  - platform: template
+    id: bedroom_last
+    name: Bedroom CAN Last Drive
+    update_interval: never
+sensor:
+  - platform: template
+    id: sofa_volts
+    name: Sofa CAN Voltage
+    unit_of_measurement: V
+    device_class: voltage
+    accuracy_decimals: 2
+    update_interval: never
+  - platform: template
+    id: sofa_age
+    name: Sofa CAN Record Age
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: wardrobe_volts
+    name: Wardrobe CAN Voltage
+    unit_of_measurement: V
+    device_class: voltage
+    accuracy_decimals: 2
+    update_interval: never
+  - platform: template
+    id: wardrobe_age
+    name: Wardrobe CAN Record Age
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: bedroom_volts
+    name: Bedroom CAN Voltage
+    unit_of_measurement: V
+    device_class: voltage
+    accuracy_decimals: 2
+    update_interval: never
+  - platform: template
+    id: bedroom_age
+    name: Bedroom CAN Record Age
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: never
+interval:
+  - interval: 250ms
+    then:
+      - lambda: |-
+          auto &s = id(sofa_can).sofa;
+          const auto now = millis();
+          const bool online = s.online(now);
+          auto publish = [](auto *entity, const char *text) {
+            if (!entity->has_state() || entity->state != text) entity->publish_state(text);
+          };
+          publish(id(sofa_drive),s.drive(now));
+          char buf[64];
+          snprintf(buf,sizeof(buf),"0x%02X",s.address);
+          publish(id(sofa_address),online ? buf : "Unavailable");
+          const char *fault = (s.flags & 1) ? "Active" : (s.flags & 2) ? "Stored only" : "None";
+          if (s.message) {
+            snprintf(buf,sizeof(buf),"%s / message %u",fault,s.message);
+            fault=buf;
+          }
+          publish(id(sofa_faults),online ? fault : "Unavailable");
+          publish(id(sofa_history),s.completed ? s.history : "Awaiting read");
+          snprintf(buf,sizeof(buf),"%s %.2f s",s.previous==2?"Retract":"Extend",s.elapsed/1000.0);
+          publish(id(sofa_last),s.elapsed ? buf : "Awaiting movement");
+  - interval: 5s
+    then:
+      - lambda: |-
+          auto &s = id(sofa_can).sofa;
+          const auto now=millis();
+          id(sofa_volts).publish_state(s.online(now) && s.voltage_at && now-s.voltage_at<90000 ? s.voltage_raw/65536.0f : NAN);
+          id(sofa_age).publish_state(s.completed ? (now-s.completed)/1000 : NAN);
+          id(sofa_can).refresh(id(sofa_can).sofa);
+  - interval: 250ms
+    then:
+      - lambda: |-
+          auto &s = id(sofa_can).wardrobe;
+          const auto now = millis();
+          const bool online = s.online(now);
+          auto publish = [](auto *entity, const char *text) {
+            if (!entity->has_state() || entity->state != text) entity->publish_state(text);
+          };
+          publish(id(wardrobe_drive),s.drive(now));
+          char buf[64];
+          snprintf(buf,sizeof(buf),"0x%02X",s.address);
+          publish(id(wardrobe_address),online ? buf : "Unavailable");
+          const char *fault = (s.flags & 1) ? "Active" : (s.flags & 2) ? "Stored only" : "None";
+          if (s.message) {
+            snprintf(buf,sizeof(buf),"%s / message %u",fault,s.message);
+            fault=buf;
+          }
+          publish(id(wardrobe_faults),online ? fault : "Unavailable");
+          publish(id(wardrobe_history),s.completed ? s.history : "Awaiting read");
+          snprintf(buf,sizeof(buf),"%s %.2f s",s.previous==2?"Retract":"Extend",s.elapsed/1000.0);
+          publish(id(wardrobe_last),s.elapsed ? buf : "Awaiting movement");
+  - interval: 5s
+    startup_delay: 2s
+    then:
+      - lambda: |-
+          auto &s = id(sofa_can).wardrobe;
+          const auto now=millis();
+          id(wardrobe_volts).publish_state(s.online(now) && s.voltage_at && now-s.voltage_at<90000 ? s.voltage_raw/65536.0f : NAN);
+          id(wardrobe_age).publish_state(s.completed ? (now-s.completed)/1000 : NAN);
+          id(sofa_can).refresh(id(sofa_can).wardrobe);
+  - interval: 250ms
+    then:
+      - lambda: |-
+          auto &s = id(sofa_can).bedroom;
+          const auto now = millis();
+          const bool online = s.online(now);
+          auto publish = [](auto *entity, const char *text) {
+            if (!entity->has_state() || entity->state != text) entity->publish_state(text);
+          };
+          publish(id(bedroom_drive),s.drive(now));
+          char buf[64];
+          snprintf(buf,sizeof(buf),"0x%02X",s.address);
+          publish(id(bedroom_address),online ? buf : "Unavailable");
+          const char *fault = (s.flags & 1) ? "Active" : (s.flags & 2) ? "Stored only" : "None";
+          if (s.message) {
+            snprintf(buf,sizeof(buf),"%s / message %u",fault,s.message);
+            fault=buf;
+          }
+          publish(id(bedroom_faults),online ? fault : "Unavailable");
+          publish(id(bedroom_history),s.completed ? s.history : "Awaiting read");
+          snprintf(buf,sizeof(buf),"%s %.2f s",s.previous==2?"Retract":"Extend",s.elapsed/1000.0);
+          publish(id(bedroom_last),s.elapsed ? buf : "Awaiting movement");
+  - interval: 5s
+    startup_delay: 4s
+    then:
+      - lambda: |-
+          auto &s = id(sofa_can).bedroom;
+          const auto now=millis();
+          id(bedroom_volts).publish_state(s.online(now) && s.voltage_at && now-s.voltage_at<90000 ? s.voltage_raw/65536.0f : NAN);
+          id(bedroom_age).publish_state(s.completed ? (now-s.completed)/1000 : NAN);
+          id(sofa_can).refresh(id(sofa_can).bedroom);
