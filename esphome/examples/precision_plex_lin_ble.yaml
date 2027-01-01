@@ -1,5 +1,5 @@
 substitutions:
-  firmware_version: "lin-telemetry-v0.6.14-build017.1-can"
+  firmware_version: "lin-telemetry-v0.6.15-build017.2-can"
   lin_bridge_id: "esphome-web-055454"
 
 esphome:

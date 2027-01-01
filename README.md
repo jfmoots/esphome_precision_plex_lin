@@ -6,18 +6,18 @@ The bridge publishes LIN snapshots and exposes supported native command actions.
 
 ## Current status
 
-The latest published release is **v0.6.14**, build **017.1**, matching the component's version header.
+The latest published release is **v0.6.15**, build **017.2**, matching the component's version header.
 
 - LIN telemetry covers battery voltage, tanks, propane, generator state/runtime, output and motion bits, coach power flags, and both HVAC zones.
 - Native LIN control supports the awning light, water pump, water heater, patio awning, Bedroom/Sofa/Wardrobe slides, and four generator actions.
 - The optional BLE example includes an **awning-light pilot**, saved bonding, persistent GATT caching, passive advertisement reuse, and command disconnect.
 - PID9C/PIDDD auxiliary telemetry and PID37 operating-state changes have timestamps from the same bridge clock. Auxiliary decoding is receive-only.
 
-Build 017.1 adds [controller health and motor permissions](docs/lippert-capture.md#controller-health-on-the-slides-view) to the three-slide diagnostics introduced in 017.0. Build 016.0 added a dedicated PMM receiver for [split routing](docs/hardware.md#dedicated-pmm-receiver). Build 015.0 introduced the RC8 slide behavior. The bedroom sends six start requests beginning in the first eligible PID5E slot, with no extra settling delay. The first transmission starts the duration clock. Stop, lease expiry and safety checks remain active through startup. Other covers retain a single start.
+Build 017.2 adds [travel observation](docs/workbench.md#travel-learning). Build 017.1 adds [controller health and motor permissions](docs/lippert-capture.md#controller-health-on-the-slides-view) to the three-slide diagnostics introduced in 017.0. Build 016.0 added a dedicated PMM receiver for [split routing](docs/hardware.md#dedicated-pmm-receiver). Build 015.0 introduced the RC8 slide behavior. The bedroom sends six start requests beginning in the first eligible PID5E slot, with no extra settling delay. The first transmission starts the duration clock. Stop, lease expiry and safety checks remain active through startup. Other covers retain a single start.
 
 The bridge logs hold timing, skipped slots, renewal gaps and PID32 command status. PID32 cannot verify physical travel. RC8 field captures included bedroom extension and retraction with no missed hold slots. Sofa and wardrobe were not physically retested for this release.
 
-Use the v0.6.14 component and matching firmware version substitution together. Existing action names and snapshot schema are unchanged.
+Use the v0.6.15 component and matching firmware version substitution together. Existing action names and snapshot schema are unchanged.
 
 See [validation and research status](docs/research_status.md).
 
@@ -33,14 +33,14 @@ See [validation and research status](docs/research_status.md).
 | [LIN-only example](esphome/examples/precision_plex_lin_analyzer.yaml) | LIN telemetry and native output, motion, and generator actions |
 | [BLE-capable example](esphome/examples/precision_plex_lin_ble.yaml) | The same LIN functions plus the bridge BLE awning-light pilot |
 
-The LIN-only example pins its external component to **v0.6.14**:
+The LIN-only example pins its external component to **v0.6.15**:
 
 ```yaml
 external_components:
   - source:
       type: git
       url: https://github.com/jfmoots/esphome_precision_plex_lin
-      ref: v0.6.14
+      ref: v0.6.15
       path: esphome/components
     components:
       - precision_plex_lin

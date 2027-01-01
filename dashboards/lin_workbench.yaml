@@ -351,6 +351,31 @@ views:
         - entity: sensor.precision_plex_lin_receiver_sofa_can_reverse_permitted
           name: Reverse permitted
           icon: mdi:arrow-left-circle-outline
+      - type: markdown
+        title: Travel learning · Observe only
+        content: |-
+          {% set e = 'sensor.precision_plex_sofa_travel_observer' %}
+          {% set p = state_attr(e,'position') %}
+          {% set delta = state_attr(e,'release_delta') %}
+          {% set hist = state_attr(e,'history') or [] %}
+          **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
+
+          | Direction | Model | Learned runs | Recent range |
+          |:--|--:|--:|--:|
+          {% for k in ['extend','retract'] -%}
+          {% set r = state_attr(e,k ~ '_runs') or [] -%}
+          | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
+          {% endfor %}
+          {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
+
+          **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
+
+          {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
+          {% for run in hist[-3:]|reverse %}
+          {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
+
+          {% endfor %}
+          Seeds use existing timer values. Only clean inferred full runs update the model. Live timers and positions are unchanged.
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
@@ -481,6 +506,31 @@ views:
         - entity: sensor.precision_plex_lin_receiver_wardrobe_can_reverse_permitted
           name: Reverse permitted
           icon: mdi:arrow-left-circle-outline
+      - type: markdown
+        title: Travel learning · Observe only
+        content: |-
+          {% set e = 'sensor.precision_plex_wardrobe_travel_observer' %}
+          {% set p = state_attr(e,'position') %}
+          {% set delta = state_attr(e,'release_delta') %}
+          {% set hist = state_attr(e,'history') or [] %}
+          **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
+
+          | Direction | Model | Learned runs | Recent range |
+          |:--|--:|--:|--:|
+          {% for k in ['extend','retract'] -%}
+          {% set r = state_attr(e,k ~ '_runs') or [] -%}
+          | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
+          {% endfor %}
+          {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
+
+          **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
+
+          {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
+          {% for run in hist[-3:]|reverse %}
+          {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
+
+          {% endfor %}
+          Seeds use existing timer values. Only clean inferred full runs update the model. Live timers and positions are unchanged.
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
@@ -611,6 +661,31 @@ views:
         - entity: sensor.precision_plex_lin_receiver_bedroom_can_reverse_permitted
           name: Reverse permitted
           icon: mdi:arrow-left-circle-outline
+      - type: markdown
+        title: Travel learning · Observe only
+        content: |-
+          {% set e = 'sensor.precision_plex_bedroom_travel_observer' %}
+          {% set p = state_attr(e,'position') %}
+          {% set delta = state_attr(e,'release_delta') %}
+          {% set hist = state_attr(e,'history') or [] %}
+          **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
+
+          | Direction | Model | Learned runs | Recent range |
+          |:--|--:|--:|--:|
+          {% for k in ['extend','retract'] -%}
+          {% set r = state_attr(e,k ~ '_runs') or [] -%}
+          | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
+          {% endfor %}
+          {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
+
+          **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
+
+          {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
+          {% for run in hist[-3:]|reverse %}
+          {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
+
+          {% endfor %}
+          Seeds use the two earlier CAN runs. Only clean inferred full runs update the model. Live timers and positions are unchanged.
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
