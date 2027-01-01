@@ -4,4 +4,4 @@ Build 016.0 adds a receive-only ESPHome configuration for the SK Pang ESP32S3-CA
 
 Use [Precision Plex v5.5.29](https://github.com/jfmoots/Precision_Plex/releases/tag/v5.5.29) for split routing. Keep the existing wireless TP bridge for injection and command timing. The existing single-bridge configuration remains supported.
 
-See the [wiring guide](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.12/docs/hardware.md#dedicated-pmm-receiver) before connecting. The [receiver example](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.12/esphome/examples/pmm-lin-rx.yaml) tracks receiver-stable. Set its external component ref to v0.6.12 for a pinned build. Compile with your own ESPHome secrets.
+See the [receiver build guide](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.12/docs/pmm-receiver.md) before connecting. The [receiver example](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.12/esphome/examples/pmm-lin-rx.yaml) tracks receiver-stable. Set its external component ref to v0.6.12 for a pinned build. Compile with your own ESPHome secrets.

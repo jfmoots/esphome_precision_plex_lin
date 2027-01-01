@@ -40,6 +40,8 @@ universal Precision Plex wiring harness.
 
 ## Dedicated PMM receiver
 
+[Complete receiver build guide](pmm-receiver.md)
+
 The [ESP32-S3 receiver example](../esphome/examples/pmm-lin-rx.yaml) targets
 SK Pang ESP32S3-CAN-LIN Rev B. Leave JP3 open. The working COM1 Cat5 lead
 uses solid green for +12 V (J6 pin 4), white/green for ground (3) and solid

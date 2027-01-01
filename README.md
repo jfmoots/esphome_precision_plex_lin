@@ -21,6 +21,8 @@ Use the v0.6.12 component and matching firmware version substitution together. E
 
 See [validation and research status](docs/research_status.md).
 
+[Build the three-wire PMM receiver](docs/pmm-receiver.md) · Parts, flash, wiring and first readings
+
 ## Choose a configuration
 
 | Configuration | Purpose |

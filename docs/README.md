@@ -2,6 +2,8 @@
 
 These guides describe published **v0.6.12 / build 016.0**. Later Workbench observations are labeled as research or validation evidence.
 
+- [Build a dedicated PMM receiver](pmm-receiver.md)
+
 - [Installation and version compatibility](installation.md)
 - [Hardware and claim-line wiring](hardware.md)
 - [Architecture and snapshot contract](architecture.md)
