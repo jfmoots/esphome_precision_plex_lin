@@ -1,8 +1,14 @@
 # Changelog
 
-Latest published firmware: **v0.6.14 / build 017.1**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
+Latest published firmware: **v0.6.15 / build 017.2**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
 
 The Workbench's v0.6.11-rc3 captures are research-branch evidence, not a published release. See [research status](docs/research_status.md).
+
+## v0.6.15 - Slide travel telemetry and Workbench
+
+Build 017.2 adds one CAN Travel sensor for each of the sofa, wardrobe and bedroom slides. It reports drive timing, direction, interruptions and fault indicators through a short post-stop check. Observation only. No motion commands, changes to timers or controller writes.
+
+Build the [combined ACK receiver](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.15/docs/pmm-receiver.md#7-install-the-combined-firmware) with your own secrets and controller addresses. Install [Precision Plex v5.5.31](https://github.com/jfmoots/Precision_Plex/releases/tag/v5.5.31) and update the [Precision Plex Workbench](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.15/dashboards/lin_workbench.yaml) or the [Slides view](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.15/dashboards/sofa-diagnostics-view.yaml). Adapt entity IDs to your installation. The wireless TP injector needs no update. Distributed as source.
 
 ## v0.6.14 - Slide controller health
 

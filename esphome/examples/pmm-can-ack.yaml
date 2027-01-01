@@ -185,6 +185,18 @@ text_sensor:
     id: bedroom_last
     name: Bedroom CAN Last Drive
     update_interval: never
+  - platform: template
+    id: bedroom_travel
+    name: Bedroom CAN Travel
+    update_interval: never
+  - platform: template
+    id: wardrobe_travel
+    name: Wardrobe CAN Travel
+    update_interval: never
+  - platform: template
+    id: sofa_travel
+    name: Sofa CAN Travel
+    update_interval: never
 sensor:
   - platform: template
     id: bedroom_controller_uptime
@@ -308,6 +320,9 @@ interval:
             if (!entity->has_state() || entity->state != text) entity->publish_state(text);
           };
           publish(id(sofa_drive),s.drive(now));
+          char travel_buf[96];
+          s.travel(travel_buf,sizeof(travel_buf),now);
+          publish(id(sofa_travel),travel_buf);
           char buf[64];
           publish(id(sofa_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
           publish(id(sofa_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");
@@ -350,6 +365,9 @@ interval:
             if (!entity->has_state() || entity->state != text) entity->publish_state(text);
           };
           publish(id(wardrobe_drive),s.drive(now));
+          char travel_buf[96];
+          s.travel(travel_buf,sizeof(travel_buf),now);
+          publish(id(wardrobe_travel),travel_buf);
           char buf[64];
           publish(id(wardrobe_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
           publish(id(wardrobe_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");
@@ -393,6 +411,9 @@ interval:
             if (!entity->has_state() || entity->state != text) entity->publish_state(text);
           };
           publish(id(bedroom_drive),s.drive(now));
+          char travel_buf[96];
+          s.travel(travel_buf,sizeof(travel_buf),now);
+          publish(id(bedroom_travel),travel_buf);
           char buf[64];
           publish(id(bedroom_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
           publish(id(bedroom_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");

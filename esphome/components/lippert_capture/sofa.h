@@ -14,6 +14,16 @@ struct Slide {
   bool ambiguous{}, timing{}, pending{};
   char history[224]{}, staging[224]{};
   unsigned used{};
+  // Independent observer. No CAN writes or changes to drive control.
+  uint32_t cycle{}, ended{}, observed_ms{};
+  unsigned direction{}, risks{};
+  bool observing{}, post_seen{};
+  void travel(char *out,size_t len,uint32_t now) {
+    if (!online(now)) { observing=false; risks|=8; snprintf(out,len,"offline"); return; }
+    const char *phase=observing?"run":state?"unknown":!ended?"idle":now-ended<2200?"wait":post_seen?"done":"gap";
+    snprintf(out,len,"%s %lu %u %lu %lu %u",phase,(unsigned long)cycle,direction,
+             (unsigned long)began,(unsigned long)(observing?now-began:observed_ms),risks);
+  }
   uint8_t permissions{};
   static constexpr unsigned extra_ids[]={119,44,13,14,154,158,184,210,260};
   uint64_t values[9]{};
@@ -103,6 +113,10 @@ struct Slide {
         pending=true;
       }
       if ((flags&3)!=(p[0]&3)) pending=true;
+      if (observing || (ended && now-ended<2200)) {
+        risks|=p[0]&1;
+        if (ended && now-ended>=500) post_seen=true;
+      }
       flags=p[0];
       network=now;
       reader.observe(p,len,now);
@@ -116,6 +130,19 @@ struct Slide {
     else if (next!=state) {
       if (timing && !next) { elapsed=now-began; previous=state; }
       timing=false;
+    }
+    if (observing && (!timing && (next || !status || now-status>=3000))) {
+      observing=false; risks|=8; ended=0;
+    }
+    if (timing && !state && (next==2 || next==3)) {
+      ++cycle; direction=next; observing=true; ended=0; post_seen=false;
+      risks=(flags&1) | ((permissions&32)?2:0);
+    }
+    if (observing || (ended && now-ended<2200)) {
+      if (p[0]&32) risks|=2;
+      if (p[4] || p[5]) risks|=4;
+      if (!online(now)) risks|=8;
+      if (observing && !next) { ended=now; observed_ms=now-began; observing=false; }
     }
     permissions=p[0]&0xE0;
     state=next;
