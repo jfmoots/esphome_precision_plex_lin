@@ -405,7 +405,7 @@ class Analyzer {
   bool motion_extend_ = false;
   bool awning_five_second_test_ = false;
   uint16_t motion_hold_slots_ = 0;
-  // Only the bedroom uses the factory PID5E six-request preamble.
+  // All three slides use the factory PID5E six-request preamble.
   // The first write enters HOLD so cancel, safety, duration and lease checks
   // remain live for all five subsequent requests. Never restart the clock.
   HoldTrace hold_trace_;
@@ -446,7 +446,7 @@ class Analyzer {
   uint8_t motion_start_writes_ = 0;
   uint32_t last_start_ms_ = 0;
   uint8_t required_starts_() const {
-    return motion_target_ == MotionTarget::BEDROOM ? 6 : 1;
+    return motion_target_ == MotionTarget::AWNING ? 1 : 6;
   }
   bool motion_observed_ = false;
   bool motion_locked_ = false;

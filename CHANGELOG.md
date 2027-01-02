@@ -1,8 +1,12 @@
 # Changelog
 
-Latest published firmware: **v0.6.16 / build 018.0**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
+Latest published firmware: **v0.6.17 / build 019.0**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
 
 The Workbench's v0.6.11-rc3 captures are research-branch evidence, not a published release. See [research status](docs/research_status.md).
+
+## ESPHome Precision Plex LIN v0.6.17 - Consistent slide startup
+
+Build 019.0 applies the bedroom six-request LIN startup to all three slides. Stop, lease and safety checks remain active. The awning keeps a single start. Install Precision Plex v5.5.33 first and update only the injector from this tag on existing v0.6.16 split installations. Supervise movement and keep factory controls available. Tested in simulation, pending physical testing.
 
 ## v0.6.16 - CAN-guided slide travel and injector diagnostics
 
