@@ -352,8 +352,11 @@ views:
           name: Reverse permitted
           icon: mdi:arrow-left-circle-outline
       - type: markdown
-        title: Travel learning · Observe only
+        title: Full travel & learning
         content: |-
+          {% set cover = 'cover.basement_precision_plex_sofa_slide' %}
+          **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
+
           {% set e = 'sensor.precision_plex_sofa_travel_observer' %}
           {% set p = state_attr(e,'position') %}
           {% set delta = state_attr(e,'release_delta') %}
@@ -375,7 +378,45 @@ views:
           {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
 
           {% endfor %}
-          Seeds use existing timer values. Only clean inferred full runs update the model. Live timers and positions are unchanged.
+          Seeds use existing timer values. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
+      - type: markdown
+        title: LIN startup · Injector
+        content: |-
+          {% set sensor = 'sensor.basement_precision_plex_serial_connection_sofa_startup' -%}
+          {% set r = states(sensor).split() -%}
+          {% set f = states(sensor ~ '_issue').split() -%}
+          {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
+          {% if r|length == 17 -%}
+          **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
+          {% if r[16] == '1' %}
+
+          **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
+          {% endif %}
+
+          | Injector clock | Last request |
+          |:---|---:|
+          | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
+          | Start → first hold | {{ ms(r[3]) }} |
+          | First start → PID32 | {{ ms(r[4]) }} |
+          | Final start → PID32 | {{ ms(r[5]) }} |
+          | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
+          | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
+          | PID32 samples during hold | {{ r[14] }} |
+          | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
+          | Longest loop gap | {{ ms(r[13]) }} |
+
+          **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
+          {% if f|length == 17 %}
+
+          Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
+          {% endif %}
+          {% elif r == ['waiting'] -%}
+          Waiting for the first HA slide command since injector boot.
+          {% else -%}
+          Injector trace unavailable.
+          {% endif %}
+
+          Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
@@ -507,8 +548,11 @@ views:
           name: Reverse permitted
           icon: mdi:arrow-left-circle-outline
       - type: markdown
-        title: Travel learning · Observe only
+        title: Full travel & learning
         content: |-
+          {% set cover = 'cover.basement_precision_plex_wardrobe_slide' %}
+          **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
+
           {% set e = 'sensor.precision_plex_wardrobe_travel_observer' %}
           {% set p = state_attr(e,'position') %}
           {% set delta = state_attr(e,'release_delta') %}
@@ -530,7 +574,45 @@ views:
           {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
 
           {% endfor %}
-          Seeds use existing timer values. Only clean inferred full runs update the model. Live timers and positions are unchanged.
+          Seeds use existing timer values. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
+      - type: markdown
+        title: LIN startup · Injector
+        content: |-
+          {% set sensor = 'sensor.basement_precision_plex_serial_connection_wardrobe_startup' -%}
+          {% set r = states(sensor).split() -%}
+          {% set f = states(sensor ~ '_issue').split() -%}
+          {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
+          {% if r|length == 17 -%}
+          **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
+          {% if r[16] == '1' %}
+
+          **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
+          {% endif %}
+
+          | Injector clock | Last request |
+          |:---|---:|
+          | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
+          | Start → first hold | {{ ms(r[3]) }} |
+          | First start → PID32 | {{ ms(r[4]) }} |
+          | Final start → PID32 | {{ ms(r[5]) }} |
+          | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
+          | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
+          | PID32 samples during hold | {{ r[14] }} |
+          | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
+          | Longest loop gap | {{ ms(r[13]) }} |
+
+          **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
+          {% if f|length == 17 %}
+
+          Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
+          {% endif %}
+          {% elif r == ['waiting'] -%}
+          Waiting for the first HA slide command since injector boot.
+          {% else -%}
+          Injector trace unavailable.
+          {% endif %}
+
+          Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
@@ -662,8 +744,11 @@ views:
           name: Reverse permitted
           icon: mdi:arrow-left-circle-outline
       - type: markdown
-        title: Travel learning · Observe only
+        title: Full travel & learning
         content: |-
+          {% set cover = 'cover.basement_precision_plex_bedroom_slide' %}
+          **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
+
           {% set e = 'sensor.precision_plex_bedroom_travel_observer' %}
           {% set p = state_attr(e,'position') %}
           {% set delta = state_attr(e,'release_delta') %}
@@ -685,7 +770,45 @@ views:
           {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
 
           {% endfor %}
-          Seeds use the two earlier CAN runs. Only clean inferred full runs update the model. Live timers and positions are unchanged.
+          Seeds use the two earlier CAN runs. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
+      - type: markdown
+        title: LIN startup · Injector
+        content: |-
+          {% set sensor = 'sensor.basement_precision_plex_serial_connection_bedroom_startup' -%}
+          {% set r = states(sensor).split() -%}
+          {% set f = states(sensor ~ '_issue').split() -%}
+          {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
+          {% if r|length == 17 -%}
+          **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
+          {% if r[16] == '1' %}
+
+          **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
+          {% endif %}
+
+          | Injector clock | Last request |
+          |:---|---:|
+          | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
+          | Start → first hold | {{ ms(r[3]) }} |
+          | First start → PID32 | {{ ms(r[4]) }} |
+          | Final start → PID32 | {{ ms(r[5]) }} |
+          | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
+          | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
+          | PID32 samples during hold | {{ r[14] }} |
+          | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
+          | Longest loop gap | {{ ms(r[13]) }} |
+
+          **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
+          {% if f|length == 17 %}
+
+          Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
+          {% endif %}
+          {% elif r == ['waiting'] -%}
+          Waiting for the first HA slide command since injector boot.
+          {% else -%}
+          Injector trace unavailable.
+          {% endif %}
+
+          Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1

@@ -80,7 +80,7 @@ For a split installation use [Precision Plex v5.5.29 or newer](https://github.co
 
 Confirm that Precision Plex Workbench reports fresh core, output, power and both HVAC groups. Verify injector readiness separately. No motion or generator command is needed to check the installation.
 
-To revert, put the original bridge ID back in the bridge field and clear the injector field. For future receiver updates, build and install in ESPHome Builder. The example tracks `receiver-stable`. Set `plex_ref: v0.6.15` to pin the LIN component.
+To revert, put the original bridge ID back in the bridge field and clear the injector field. For future receiver updates, build and install in ESPHome Builder. The example tracks `receiver-stable`. Set `plex_ref: v0.6.16` to pin the LIN component.
 
 ## 5. Add the Lippert CAN cable
 
@@ -135,14 +135,14 @@ For three verified 697096 controllers, substitute **your own** MACs below. The e
 
 ```yaml
 substitutions:
-  plex_ref: v0.6.15
+  plex_ref: v0.6.16
   sofa_mac: "00:00:00:11:11:2C"
   wardrobe_mac: "00:00:00:11:11:31"
   bedroom_mac: "00:00:00:11:11:F1"
 packages:
   receiver:
     url: https://github.com/jfmoots/esphome_precision_plex_lin
-    ref: v0.6.15
+    ref: v0.6.16
     refresh: 0s
     files:
       - esphome/examples/pmm-can-ack.yaml

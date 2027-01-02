@@ -1,1 +1,1 @@
-ESPHome Precision Plex LIN v0.6.15 - Slide travel telemetry and Workbench
+ESPHome Precision Plex LIN v0.6.16 - CAN-guided slide travel and injector diagnostics

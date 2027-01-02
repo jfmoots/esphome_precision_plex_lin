@@ -40,8 +40,10 @@ Record component version/build, integration version, toolchain, bridge identity,
 
 ## Travel learning
 
-Build 017.2 adds one CAN Travel sensor for each of the sofa, wardrobe and bedroom slides. It reports drive timing, direction, interruptions and fault indicators through a short post-stop check. Observation only. No motion commands, changes to timers or controller writes.
+Build 018.0 adds CAN-guided full slide requests and post-release injector startup diagnostics. Inspect start-to-PID32 delay, acknowledgement margin, hold count, timeout history and the last issue for each slide. The PMM receiver remains LIN receive-only. No fault clearing or controller setting changes.
 
-Build the [combined ACK receiver](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.15/docs/pmm-receiver.md#7-install-the-combined-firmware) with your own secrets and controller addresses. Install [Precision Plex v5.5.31](https://github.com/jfmoots/Precision_Plex/releases/tag/v5.5.31) and update the [Precision Plex Workbench](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.15/dashboards/lin_workbench.yaml) or the [Slides view](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.15/dashboards/sofa-diagnostics-view.yaml). Adapt entity IDs to your installation. The wireless TP injector needs no update. Distributed as source.
+Use [Precision Plex v5.5.32](https://github.com/jfmoots/Precision_Plex/releases/tag/v5.5.32) with both ESPs. Review the [setup and safeguards](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.16/docs/can-full.md) before operating. Build from source with your own credentials. Supervise movement and keep the factory controls available.
 
-A negative LIN release offset means the request ended before the reported CAN stop. A manual stop can produce this too. See the [observer setup](https://github.com/jfmoots/Precision_Plex/blob/v5.5.31/docs/travel.md) for timing assumptions and IDs.
+[Full Workbench](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.16/dashboards/lin_workbench.yaml) · [Slides view](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.16/dashboards/sofa-diagnostics-view.yaml)
+
+A negative release offset can indicate an early manual stop. The startup cards distinguish PMM output acknowledgement from CAN drive. Adapt entity IDs to your installation.

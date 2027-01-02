@@ -1,6 +1,6 @@
 # Bridge documentation
 
-These guides describe published **v0.6.15 / build 017.2**. Later Workbench observations are labeled as research or validation evidence.
+These guides describe published **v0.6.16 / build 018.0**. Later Workbench observations are labeled as research or validation evidence.
 
 - [PMM and CAN wiring](pmm-receiver.md)
 - [Slide diagnostics](lippert-capture.md)
