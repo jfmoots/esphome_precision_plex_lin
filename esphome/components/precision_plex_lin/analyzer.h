@@ -409,6 +409,40 @@ class Analyzer {
   // The first write enters HOLD so cancel, safety, duration and lease checks
   // remain live for all five subsequent requests. Never restart the clock.
   HoldTrace hold_trace_;
+  uint32_t first_ack_ms_{};
+  bool ack_in_release_{};
+  struct StartupReport {
+    char last[192]="waiting", failure[192]="none";
+    uint32_t sequence{}, timeouts{};
+  };
+  StartupReport startup_[3]{};
+  void save_startup_(const char *status) {
+    if (motion_target_==MotionTarget::AWNING || !motion_max_ms_) return;
+    auto &r=startup_[static_cast<unsigned>(motion_target_)-1];
+    const auto &t=hold_trace_;
+    const bool timeout=strcmp(motion_stop_status_,"no_motion")==0;
+    if (timeout) ++r.timeouts;
+    const int32_t ack=t.active_seen ? int32_t(first_ack_ms_-t.first_start) : -1;
+    const int32_t final_ack=t.active_seen ? int32_t(first_ack_ms_-last_start_ms_) : -1;
+    const int32_t hold=t.writes ? int32_t(t.first_hold_delay) : -1;
+    // A repeat could follow early feedback. Only report meaningful margins.
+    const int32_t margin=final_ack>=0 ? 350-final_ack : -999999;
+    snprintf(r.last,sizeof(r.last),"%u %s %s %ld %ld %ld %ld %u %u %u %u %u %u %u %u %u %u",
+      unsigned(++r.sequence),motion_extend_?"Extend":"Retract",status,
+      long(hold),long(ack),long(final_ack),long(margin),unsigned(t.starts),unsigned(t.writes),
+      unsigned(r.timeouts),unsigned(ack_in_release_),unsigned(t.skipped),unsigned(t.bad),
+      unsigned(max_process_gap_ms_),unsigned(t.pid_count),unsigned(t.first_start),unsigned(timeout));
+    if (timeout || !t.active_seen || strcmp(status,"can_watchdog")==0 ||
+        strcmp(status,"can_not_started")==0 || strcmp(status,"stop_unconfirmed")==0 ||
+        strcmp(status,"lease_expired")==0 || strcmp(status,"unsafe")==0)
+      snprintf(r.failure,sizeof(r.failure),"%s",r.last);
+  }
+ public:
+  const char *startup_report(unsigned i,bool failure) const {
+    if (motion_phase_!=MotionPhase::IDLE || i>=3) return nullptr;
+    return failure ? startup_[i].failure : startup_[i].last;
+  }
+ private:
   uint8_t motion_start_writes_ = 0;
   uint32_t last_start_ms_ = 0;
   uint8_t required_starts_() const {
@@ -418,6 +452,9 @@ class Analyzer {
   bool motion_locked_ = false;
   uint32_t motion_started_ms_ = 0;
   uint32_t motion_release_ms_ = 0;
+  // Only explicit CAN sessions use the independent mechanical watchdog.
+  // The receiver is a different node. HA relays each fresh travel sample.
+  bool can_full_=false, can_driving_=false;
   uint32_t motion_max_ms_ = 0;
   uint32_t motion_renewed_ms_ = 0;
   uint32_t last_renew_received_ms_ = 0;
@@ -468,7 +505,9 @@ class Analyzer {
                        const std::string &request_id, int max_ms) {
     if (request_id.empty() || request_id.size() > 64) return;
     auto &result = motion_result_(target);
-    if (operation == "start") {
+    const bool full = operation=="can_start";
+    if (full || operation == "start") {
+      if (full && target==MotionTarget::AWNING) return;
       if (request_id == result.request_id) return;
       if (max_ms <= 0 || max_ms > 90000 || !can_start_motion_(target)) {
         // Preserve the current owner's acknowledgement while a request is active.
@@ -477,14 +516,40 @@ class Analyzer {
         return;
       }
       publish_motion_(result, request_id, "armed");
-      motion_max_ms_ = static_cast<uint32_t>(max_ms);
+      can_full_=full;
+      can_driving_=false;
+      motion_max_ms_=full ? (target==MotionTarget::WARDROBE ? 30000U : 45000U)
+                          : static_cast<uint32_t>(max_ms);
       awning_five_second_test_ = false;
       arm_motion_(target, extend);
       return;
     }
     if (!motion_max_ms_) return;
     const bool owner = target == motion_target_ && request_id == result.request_id;
-    if (operation == "renew" &&
+    bool renew=operation=="renew";
+    if (can_full_) {
+      if (!owner) return;
+      // Stop is always accepted from the owner, including during startup.
+      if (operation=="stop") { stop_motion_(); return; }
+      if (motion_phase_!=MotionPhase::START && motion_phase_!=MotionPhase::HOLD) return;
+      if (extend!=motion_extend_) { stop_motion_(); return; }
+      if (operation=="can_end") {
+        if (can_driving_ && motion_observed_ && motion_phase_==MotionPhase::HOLD)
+          release_motion_("can_stopped");
+        else stop_motion_();
+        return;
+      }
+      // Never extend a dead lease or use a plain timed renewal for CAN.
+      if (millis()-motion_renewed_ms_>=800) return;
+      renew=false;
+      if (operation=="can_drive" && motion_phase_==MotionPhase::HOLD) {
+        can_driving_=true;
+        renew=true;
+      } else if (operation=="can_wait" && !can_driving_) {
+        renew=true;
+      }
+    }
+    if (renew &&
         (motion_phase_ == MotionPhase::START || motion_phase_ == MotionPhase::HOLD)) {
       last_renew_received_ms_ = millis();
       if (owner) {
@@ -524,6 +589,7 @@ class Analyzer {
     motion_start_writes_ = 0;
     motion_started_ms_ = motion_renewed_ms_ = millis();
     hold_trace_.begin(motion_started_ms_);
+    ack_in_release_=false;
     last_renew_received_ms_ = motion_started_ms_;
     accepted_renewals_ = rejected_renewals_ = 0;
     max_accepted_renewal_gap_ms_ = max_process_gap_ms_ = 0;
@@ -589,9 +655,11 @@ class Analyzer {
       lease_expiry_report_ready_ = true;
       ESP_LOGW(motion_tag_(), "Motion lease expired: %s", lease_expiry_report_);
     }
+    save_startup_(status);
     hold_trace_.report(motion_tag_(), motion_extend_, status,
         motion_max_ms_ ? motion_result_(motion_target_).request_id.c_str() : "jog",
         max_process_gap_ms_, max_accepted_renewal_gap_ms_, accepted_renewals_);
+    can_full_=can_driving_=false;
     motion_max_ms_ = 0;
     ESP_LOGI(motion_tag_(), "Motion result: %s", result);
   }
@@ -610,7 +678,9 @@ class Analyzer {
         release_motion_("stopped");
         motion_release_ms_ = motion_started_ms_ + jog_limit;
       }
-      if (motion_max_ms_ && age >= motion_max_ms_) release_motion_("duration_complete");
+      if (can_full_ && !can_driving_ && age>=2500) release_motion_("can_not_started");
+      if (motion_max_ms_ && age >= motion_max_ms_)
+        release_motion_(can_full_ ? "can_watchdog" : "duration_complete");
       if (motion_phase_ == MotionPhase::HOLD && motion_max_ms_ && now - motion_renewed_ms_ >= 800) {
         lease_expired_ms_ = now;
         motion_lease_expired_ = true;
@@ -701,6 +771,8 @@ class Analyzer {
       if (moving && !motion_observed_) {
         hold_trace_.active_seen = true;
         hold_trace_.active_us = micros();
+        ack_in_release_=motion_phase_==MotionPhase::RELEASE;
+        first_ack_ms_=ack_in_release_ ? millis() : hold_trace_.last_pid;
         motion_observed_ = true;
         if (motion_max_ms_ && motion_phase_ == MotionPhase::HOLD) {
           auto &result = motion_result_(motion_target_);

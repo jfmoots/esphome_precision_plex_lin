@@ -1,0 +1,39 @@
+text_sensor:
+  - platform: template
+    id: bedroom_startup
+    name: Bedroom Startup
+    update_interval: never
+  - platform: template
+    id: bedroom_startup_issue
+    name: Bedroom Startup Issue
+    update_interval: never
+  - platform: template
+    id: sofa_startup
+    name: Sofa Startup
+    update_interval: never
+  - platform: template
+    id: sofa_startup_issue
+    name: Sofa Startup Issue
+    update_interval: never
+  - platform: template
+    id: wardrobe_startup
+    name: Wardrobe Startup
+    update_interval: never
+  - platform: template
+    id: wardrobe_startup_issue
+    name: Wardrobe Startup Issue
+    update_interval: never
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto publish=[](auto *sensor,unsigned i,bool issue) {
+            const char *value=::precision_plex::global_analyzer().startup_report(i,issue);
+            if(value && (!sensor->has_state() || sensor->state!=value)) sensor->publish_state(value);
+          };
+          publish(id(bedroom_startup),0,false);
+          publish(id(bedroom_startup_issue),0,true);
+          publish(id(sofa_startup),1,false);
+          publish(id(sofa_startup_issue),1,true);
+          publish(id(wardrobe_startup),2,false);
+          publish(id(wardrobe_startup_issue),2,true);

@@ -15,3 +15,7 @@ clang++ -std=c++17 -Iesphome/components/lippert_capture tests/slide_health.cpp -
 "$bin"
 clang++ -std=c++17 -Iesphome/components/lippert_capture tests/travel.cpp -o "$bin"
 "$bin"
+clang++ -std=c++17 -Wno-format-security -Itests -Iesphome/components/precision_plex_lin tests/startup_test.cpp -o "$bin"
+"$bin"
+clang++ -std=c++17 -Wno-format-security -Itests -Iesphome/components/precision_plex_lin tests/can_test.cpp -o "$bin"
+"$bin"
