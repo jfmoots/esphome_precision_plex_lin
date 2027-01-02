@@ -79,7 +79,7 @@ The bridge BLE pilot covers the awning light only. Current Home Assistant HVAC c
 
 Start with the [documentation index](docs/README.md), [protocol index](docs/protocol/README.md), and [changelog](CHANGELOG.md).
 
-The shipped [Workbench dashboard](dashboards/lin_workbench.yaml) is an installation-specific example. The live reference dashboard contains additional research notes; see [dashboard and capture guidance](docs/workbench.md).
+The shipped [Workbench dashboard](dashboards/lin_workbench.yaml) is an installation-specific example. The [setup guide](docs/workbench.md#dashboard-example) lists the custom cards, theme and local references used by the live dashboard.
 
 Keep factory controls and interlocks intact. Observe motion directly and verify the physical result after an unconfirmed stop.
 

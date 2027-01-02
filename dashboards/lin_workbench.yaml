@@ -1,577 +1,1359 @@
 title: Precision Plex Workbench
 views:
-  - title: Status
-    path: status
-    icon: mdi:transit-connection-variant
+- title: Status
+  path: status
+  icon: mdi:transit-connection-variant
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  theme: MooterHome Coach Layout
+  sections:
+  - type: grid
+    column_span: 2
     cards:
-      - type: markdown
-        title: Current Architecture
-        content: |
+    - type: heading
+      heading: Live Connection Status
+      icon: mdi:transit-connection-variant
+    - type: grid
+      columns: 2
+      square: false
+      grid_options: &status_banner_grid
+        columns: full
+        rows: auto
+      visibility:
+      - condition: screen
+        media_query: "(min-width: 900px)"
+      cards: &status_banner_cards
+      - type: custom:mushroom-template-card
+        entity: sensor.basement_precision_plex_telemetry_transport
+        primary: PMM · COM1 receiver
+        secondary: |-
           {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
-          {% set tx = state_attr(t, 'lin_injector_id') %}
-          {% if tx %}
-          ## PMM telemetry and wireless TP injection
+          {% set f = states('sensor.precision_plex_lin_reciever_valid_lin_frames_per_5_seconds') %}
+          {% set online = is_number(f) %}
+          {% set selected = state_attr(t,'lin_bridge_id') == 'pmm-lin-rx' %}
+          {% set fresh = state_attr(t,'lin_event_snapshot_active') and state_attr(t,'lin_bus_active') and state_attr(t,'lin_telemetry_active') %}
+          {% set ok = online and f|float(0) > 0 and selected and fresh and is_state(t,'lin') %}
+          {{ 'Telemetry active' if ok else 'Receiver offline' if not online else 'No valid frames' if f|float(0)==0 else 'Not selected' if not selected else 'Telemetry stale' }}{% if online %}{{ '\n' }}{{ f|int(0) }} frames / 5 s{% endif %}
+        icon: mdi:access-point
+        color: |-
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set f = states('sensor.precision_plex_lin_reciever_valid_lin_frames_per_5_seconds') %}
+          {% set online = is_number(f) %}
+          {% set selected = state_attr(t,'lin_bridge_id') == 'pmm-lin-rx' %}
+          {% set fresh = state_attr(t,'lin_event_snapshot_active') and state_attr(t,'lin_bus_active') and state_attr(t,'lin_telemetry_active') %}
+          {% set ok = online and f|float(0) > 0 and selected and fresh and is_state(t,'lin') %}
+          {{ 'primary' if ok else 'secondary-text' if not has_value(t) or (online and not selected) else 'var(--warning-color, #b36a16)' }}
+        tap_action:
+          action: more-info
+        multiline_secondary: true
+        card_mod: &workbench_live_banner
+          style:
+            ".": |
+              ha-card {
+                box-sizing: border-box;
+                height: 100%;
+                min-height: 74px;
+                --banner-accent: color-mix(in srgb, var(--tile-color, var(--secondary-text-color)) 75%, var(--primary-text-color));
+                background: color-mix(in srgb, var(--banner-accent) 12%, var(--card-background-color));
+              }
+              ha-card > .container .content {
+                align-items: flex-start;
+                padding: 12px;
+              }
+              ha-card ha-tile-icon {
+                --tile-icon-color: var(--banner-accent);
+                --tile-icon-opacity: 0.12;
+                --mdc-icon-size: 21px;
+              }
+              ha-tile-info {
+                --banner-status-size: clamp(17px, 1.5vw, 24px);
+                --ha-tile-info-gap: 2px;
+                --ha-tile-info-primary-font-size: 12px;
+                --ha-tile-info-primary-font-weight: 500;
+                --ha-tile-info-primary-line-height: 1.3;
+                --ha-tile-info-primary-color: var(--secondary-text-color);
+                --ha-tile-info-secondary-font-size: var(--banner-status-size);
+                --ha-tile-info-secondary-font-weight: 600;
+                --ha-tile-info-secondary-line-height: 1.2;
+                --ha-tile-info-secondary-letter-spacing: 0;
+                --ha-tile-info-secondary-color: var(--banner-accent);
+              }
+              ha-tile-info > span[slot="secondary"].multiline {
+                display: block;
+                white-space: pre-wrap;
+                color: var(--secondary-text-color);
+                font-size: 12px;
+                font-weight: 400;
+                line-height: 1.4;
+              }
+              ha-tile-info > span[slot="secondary"].multiline::first-line {
+                color: var(--banner-accent);
+                font-size: var(--banner-status-size);
+                font-weight: 600;
+                line-height: 1.2;
+              }
+            ha-tile-container$: |
+              .content {
+                align-items: flex-start;
+                padding: 12px;
+              }
+            ha-tile-icon$: |
+              .container:not(.background) {
+                background: color-mix(in srgb, var(--tile-icon-color) 12%, transparent);
+              }
+        grid_options:
+          columns: 12
+          rows: auto
+      - type: custom:mushroom-template-card
+        entity: sensor.basement_precision_plex_telemetry_transport
+        primary: Wireless TP · Injector
+        secondary: |-
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set configured = state_attr(t,'lin_injector_id') %}
+          {% set fresh = state_attr(t,'lin_injector_fresh') %}
+          {% set traffic = state_attr(t,'lin_injector_bus_active') %}
+          {% set ok = state_attr(t,'lin_injector_actions_ready') %}
+          {{ 'Commands ready' if ok else 'Not configured' if not configured else 'No heartbeat' if not fresh else 'No LIN traffic' if not traffic else 'Check command paths' }}{% if fresh %}{{ '\n' }}Heartbeat active{% endif %}
+        icon: mdi:access-point-network
+        color: |-
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set configured = state_attr(t,'lin_injector_id') %}
+          {% set fresh = state_attr(t,'lin_injector_fresh') %}
+          {% set traffic = state_attr(t,'lin_injector_bus_active') %}
+          {% set ok = state_attr(t,'lin_injector_actions_ready') %}
+          {{ 'primary' if ok else 'secondary-text' if not configured or not has_value(t) else 'var(--warning-color, #b36a16)' }}
+        tap_action:
+          action: more-info
+        multiline_secondary: true
+        card_mod: *workbench_live_banner
+        grid_options:
+          columns: 12
+          rows: auto
+    - type: vertical-stack
+      grid_options: *status_banner_grid
+      visibility:
+      - condition: screen
+        media_query: "not all and (min-width: 900px)"
+      cards: *status_banner_cards
+    - type: markdown
+      grid_options:
+        columns: full
+        rows: auto
+      title: ESP32 reset and memory
+      content: |-
+        {% set rx = device_entities(device_id('sensor.precision_plex_lin_receiver_sofa_can_drive')) -%}
+        {% set tx = device_entities(device_id('sensor.basement_precision_plex_serial_connection_sofa_startup')) -%}
+        {% macro value(ids, field) -%}
+          {% set e = ids | select('search', '(^sensor[.]|_)plex_' ~ field ~ '$') | first | default('') -%}
+          {% if not e or not has_value(e) %}—{% elif field == 'reset_reason' %}{{ states(e) }}{% elif field == 'uptime' %}{% set t = states(e) | int(0) %}{{ t // 86400 }}d {{ '%02d:%02d:%02d' | format(t // 3600 % 24,t // 60 % 60,t % 60) }}{% else %}{{ (states(e) | float(0) / 1024) | round(1) }}{% endif -%}
+        {% endmacro -%}
+        | ESP32 | Receiver | Injector |
+        |:--|--:|--:|
+        {% for key,label in [('reset_reason','Last reset'),('uptime','Uptime'),('heap_boot_free','Free at boot'),('heap_free','Free now'),('heap_minimum_free','Lowest free'),('heap_largest_block','Largest free block')] -%}
+        | {{ label }} | {{ value(rx,key) }} | {{ value(tx,key) }} |
+        {% endfor %}
+        Internal heap in KiB · refreshed every 30 s. Lowest free resets on reboot. A dash means the reading is unavailable.
+    - type: markdown
+      grid_options:
+        columns: full
+        rows: auto
+      title: HA event loop
+      content: |-
+        {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
+        {% set heartbeat = as_timestamp(state_attr(e, 'heartbeat'), 0) -%}
+        {% set recent = state_attr(e, 'recent') or [] -%}
+        {% if not has_value(e) or not heartbeat %}
+        Waiting for the Precision Plex loop monitor.
+        {% else %}
+        **{{ 'Monitoring' if as_timestamp(now()) - heartbeat < 125 else 'Check heartbeat' }}** · 50 ms checks · {{ heartbeat | timestamp_custom('%H:%M:%S') }} last update
 
-          The PMM receiver supplies LIN readings. The wireless TP bridge
-          handles native commands, timing and acknowledgments.
+        | Since monitor start | Count |
+        |:--|--:|
+        | Over 100 ms | {{ state_attr(e,'session_stalls') }} |
+        | At least 600 ms | {{ state_attr(e,'session_600ms') }} |
+        | At least 800 ms | {{ state_attr(e,'session_800ms') }} |
 
-          | Device | Heartbeat | LIN traffic |
-          |---|---|---|
-          | Receiver · {{ state_attr(t, 'lin_bridge_id') or 'Waiting' }} | {{ 'Online' if state_attr(t,'lin_event_snapshot_active') else 'Missing' }} | {{ 'Active' if state_attr(t,'lin_bus_active') else 'Check bus' }} |
-          | Injector · {{ tx }} | {{ 'Online' if state_attr(t,'lin_injector_fresh') else 'Missing' }} | {{ 'Active' if state_attr(t,'lin_injector_bus_active') else 'Check bus' }} |
+        Peak delay **{{ state_attr(e,'peak_delay_ms') }} ms** · {{ states(e) }} recorded across restarts
+        {% if not state_attr(e,'sampler_active') %}
 
-          **Native commands** · {{ 'Ready' if state_attr(t, 'lin_injector_actions_ready') else 'Check command paths' }}
-          {% else %}
-          ## Single LIN bridge
+        Stack sampling unavailable.
+        {% endif %}
+        {% if recent %}
 
-          The selected bridge handles telemetry and native commands.
-          {% endif %}
-
-          Precision Plex owns the decoded entities, freshness checks and
-          source selection. Existing dashboards use the same entity IDs.
-
-          - Preferred telemetry: **LIN**
-          - Shared-field fallback: **Bluetooth**
-          - Native commands: **LIN outputs, leased motion and generator actions**
-          - HVAC commands: **HA host Bluetooth + LIN PID37 confirmation**
-          - Optional bridge BLE pilot: **awning light only**
-          - Fast requested-state observation: **PID1F + PID5E**
-
-      - type: entities
-        title: Integration Transport
-        show_header_toggle: false
-        entities:
-          - entity: sensor.basement_precision_plex_telemetry_transport
-            name: Telemetry Transport
-          - entity: binary_sensor.basement_precision_plex_ble_connected
-            name: Bluetooth Connected
-
-      - type: markdown
-        title: LIN Snapshot Diagnostics
-        content: |
-          {% set transport = 'sensor.basement_precision_plex_telemetry_transport' %}
-
-          | Field | Value |
-          |---|---|
-          | Selected transport | `{{ states(transport) }}` |
-          | Firmware | `{{ state_attr(transport, 'lin_firmware_version') }}` |
-          | Event snapshot active | `{{ state_attr(transport, 'lin_event_snapshot_active') }}` |
-          | LIN bus active | `{{ state_attr(transport, 'lin_bus_active') }}` |
-          | Core telemetry active | `{{ state_attr(transport, 'lin_core_telemetry_active') }}` |
-          | Output state active | `{{ state_attr(transport, 'lin_output_state_active') }}` |
-          | Snapshot sequence | `{{ state_attr(transport, 'lin_snapshot_sequence') }}` |
-          | Snapshot reason | `{{ state_attr(transport, 'lin_snapshot_reason') }}` |
-          | Command intent capable | `{{ state_attr(transport, 'lin_command_intent_capable') }}` |
-          | Last command sequence | `{{ state_attr(transport, 'lin_command_sequence') }}` |
-          | Last command source | `{{ state_attr(transport, 'lin_command_source') }}` |
-          | Last command | `{{ state_attr(transport, 'lin_command_action') }} {{ state_attr(transport, 'lin_command_key') }}` |
-          | Command phase | `{{ state_attr(transport, 'lin_command_phase') }}` |
-
-          High-frequency counters and raw packet details are available through
-          integration Download diagnostics rather than ordinary entity attributes.
-
-      - type: markdown
-        title: ESP32 reset and memory
-        content: |-
-          {% set rx = device_entities(device_id('sensor.precision_plex_lin_receiver_sofa_can_drive')) -%}
-          {% set tx = device_entities(device_id('sensor.basement_precision_plex_serial_connection_sofa_startup')) -%}
-          {% macro value(ids, field) -%}
-            {% set e = ids | select('search', '(^sensor[.]|_)plex_' ~ field ~ '$') | first | default('') -%}
-            {% if not e or not has_value(e) %}—{% elif field == 'reset_reason' %}{{ states(e) }}{% elif field == 'uptime' %}{% set t = states(e) | int(0) %}{{ t // 86400 }}d {{ '%02d:%02d:%02d' | format(t // 3600 % 24,t // 60 % 60,t % 60) }}{% else %}{{ (states(e) | float(0) / 1024) | round(1) }}{% endif -%}
-          {% endmacro -%}
-          | ESP32 | Receiver | Injector |
-          |:--|--:|--:|
-          {% for key,label in [('reset_reason','Last reset'),('uptime','Uptime'),('heap_boot_free','Free at boot'),('heap_free','Free now'),('heap_minimum_free','Lowest free'),('heap_largest_block','Largest free block')] -%}
-          | {{ label }} | {{ value(rx,key) }} | {{ value(tx,key) }} |
-          {% endfor %}
-          Internal heap in KiB · refreshed every 30 s. Lowest free resets on reboot. A dash means the reading is unavailable.
-      - type: markdown
-        title: HA event loop
-        content: |-
-          {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
-          {% set heartbeat = as_timestamp(state_attr(e, 'heartbeat'), 0) -%}
-          {% set recent = state_attr(e, 'recent') or [] -%}
-          {% if not has_value(e) or not heartbeat %}
-          Waiting for the Precision Plex loop monitor.
-          {% else %}
-          **{{ 'Monitoring' if as_timestamp(now()) - heartbeat < 125 else 'Check heartbeat' }}** · 50 ms checks · {{ heartbeat | timestamp_custom('%H:%M:%S') }} last update
-
-          | Since monitor start | Count |
-          |:--|--:|
-          | Over 100 ms | {{ state_attr(e,'session_stalls') }} |
-          | At least 600 ms | {{ state_attr(e,'session_600ms') }} |
-          | At least 800 ms | {{ state_attr(e,'session_800ms') }} |
-
-          Peak delay **{{ state_attr(e,'peak_delay_ms') }} ms** · {{ states(e) }} recorded across restarts
-          {% if not state_attr(e,'sampler_active') %}
-
-          Stack sampling unavailable.
-          {% endif %}
-          {% if recent %}
-
-          Latest · {{ as_timestamp(recent[0].at) | timestamp_custom('%b %d %H:%M:%S') }} · **{{ recent[0].delay_ms }} ms**
-          {% endif %}
-          {% endif %}
-  - title: Coach
-    path: coach-telemetry
-    icon: mdi:rv-truck
+        Latest · {{ as_timestamp(recent[0].at) | timestamp_custom('%b %d %H:%M:%S') }} · **{{ recent[0].delay_ms }} ms**
+        {% endif %}
+        {% endif %}
+  - type: grid
     cards:
-      - type: entities
-        title: Integration-Owned Coach Telemetry
-        show_header_toggle: false
-        entities:
-          - entity: sensor.basement_precision_plex_coach_battery
-            name: House Battery
-          - entity: sensor.basement_precision_plex_fresh_water
-            name: Fresh Tank
-          - entity: sensor.basement_precision_plex_grey_tank
-            name: Grey Tank
-          - entity: sensor.basement_precision_plex_black_tank
-            name: Black Tank
-          - entity: sensor.basement_precision_plex_propane
-            name: Propane
-          - entity: sensor.basement_precision_plex_generator_status
-            name: Generator State
-          - entity: binary_sensor.basement_precision_plex_generator_running
-            name: Generator Running
-          - entity: sensor.basement_precision_plex_generator_runtime
-            name: Generator Runtime
-          - entity: binary_sensor.basement_precision_plex_tank_heater
-            name: Tank Heater
-          - entity: binary_sensor.basement_precision_plex_ac_converter_present
-            name: AC / Converter Present
-          - entity: binary_sensor.basement_precision_plex_ignition
-            name: Ignition
+    - type: heading
+      heading: Telemetry Sources
+      icon: mdi:pulse
+    - type: custom:mushroom-template-card
+      entity: sensor.basement_precision_plex_telemetry_transport
+      primary: Telemetry
+      secondary: |
+        {% set mode = states(config.entity) %}
+        {{ {'lin': 'LIN', 'bluetooth': 'Bluetooth'}.get(mode, 'Unavailable') }}
+      icon: mdi:transit-connection-variant
+      color: |
+        {{ 'primary' if states(config.entity) in ['lin', 'bluetooth'] else 'secondary-text' }}
+      tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_ble_connected
+      name: Bluetooth
+      icon: mdi:bluetooth
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: markdown
+      content: |
+        {% set feedback = state_attr('sensor.basement_precision_plex_telemetry_transport', 'lin_source_feedback') or {} %}
+        {% for key, label in [('core', 'Core'), ('outputs', 'Outputs / Motion'), ('power', 'Power'), ('hvac_zone_1', 'Front HVAC'), ('hvac_zone_2', 'Rear HVAC')] -%}
+        {% set source = feedback.get(key, {}) -%}
+        {% set last = as_datetime(source.get('last_stale'), none) -%}
+        - **{{ label }}** · {{ source.get('status', 'Unavailable') }}{% if source.get('stale_count') is not none %} · {{ source.stale_count }} stale episode{{ '' if source.stale_count == 1 else 's' }}{% endif %}{% if last %} · Last stale {{ as_local(last).strftime('%b %d, %I:%M:%S %p') }}{% endif %}
+        {% endfor %}
 
-      - type: markdown
-        title: Source Notes
-        content: |
-          Battery, tanks, propane, generator state, output state, coach-power
-          flags, and HVAC prefer LIN when their decoded source is fresh.
+        <details>
+        <summary><strong>How stale episodes are counted</strong></summary>
 
-          Complete generator runtime is decoded from PIDBA packed BCD and
-          published through the integration. Watch the next whole-hour rollover
-          to complete field validation of the carry behavior.
+        Counts track when a fresh source becomes stale while the bridge is still sending snapshots. They reset when the integration restarts.
 
-          The AC flag is not a universal power-source detector: it remained off
-          during a Workbench test with usable generator power.
-
-  - title: HVAC
-    path: hvac
-    icon: mdi:air-conditioner
-    cards:
-      - type: entities
-        title: Front HVAC - Zone 1
-        show_header_toggle: false
-        entities:
-          - entity: sensor.basement_precision_plex_hvac_zone_1_room_temperature
-            name: Room Temperature
-          - entity: sensor.basement_precision_plex_hvac_zone_1_setpoint
-            name: Setpoint
-          - entity: sensor.basement_precision_plex_hvac_zone_1_mode
-            name: Selected Mode
-          - entity: sensor.basement_precision_plex_hvac_zone_1_request_phase
-            name: Request / Phase
-          - entity: sensor.basement_precision_plex_hvac_zone_1_operating_state
-            name: Operating State
-          - entity: sensor.basement_precision_plex_hvac_zone_1_fan
-            name: Fan State
-          - entity: binary_sensor.basement_precision_plex_hvac_zone_1_compressor_lockout
-            name: Compressor Lockout
-          - entity: sensor.basement_precision_plex_hvac_zone_1_compressor_lockout
-            name: Lockout Countdown
-
-      - type: entities
-        title: Rear HVAC - Zone 2
-        show_header_toggle: false
-        entities:
-          - entity: sensor.basement_precision_plex_hvac_zone_2_room_temperature
-            name: Room Temperature
-          - entity: sensor.basement_precision_plex_hvac_zone_2_setpoint
-            name: Setpoint
-          - entity: sensor.basement_precision_plex_hvac_zone_2_mode
-            name: Selected Mode
-          - entity: sensor.basement_precision_plex_hvac_zone_2_request_phase
-            name: Request / Phase
-          - entity: sensor.basement_precision_plex_hvac_zone_2_operating_state
-            name: Operating State
-          - entity: sensor.basement_precision_plex_hvac_zone_2_fan
-            name: Fan State
-          - entity: binary_sensor.basement_precision_plex_hvac_zone_2_compressor_lockout
-            name: Compressor Lockout
-          - entity: sensor.basement_precision_plex_hvac_zone_2_compressor_lockout
-            name: Lockout Countdown
-
-      - type: markdown
-        title: PID37 Decode Reference
-        content: |
-          | Field | Current interpretation |
-          |---|---|
-          | B4 | Selected HVAC mode; zone-aware |
-          | B5 | Request, phase, or controller context |
-          | B6 | High nibble: selected fan mode; low nibble: running status |
-          | B7 | Room temperature in °F |
-          | B8 | Setpoint in °F |
-          | B9 | Compressor anti-short-cycle restart delay |
-          | B10 | Static/reserved candidate; `0x06` observed |
-
-          Furnace blower operation is not confirmed in PID37. Furnace phase is
-          currently inferred from B5.
-
-  - title: Outputs
-    path: outputs-and-motion
-    icon: mdi:toggle-switch
-    cards:
-      - type: entities
-        title: PID32 Output State
-        show_header_toggle: false
-        entities:
-          - entity: binary_sensor.basement_precision_plex_awning_light_state
-            name: Awning Light
-          - entity: binary_sensor.basement_precision_plex_water_heater_state
-            name: Water Heater
-          - entity: binary_sensor.basement_precision_plex_tank_heater
-            name: Tank Heater
-          - entity: binary_sensor.basement_precision_plex_water_pump_state
-            name: Water Pump
-          - entity: binary_sensor.basement_precision_plex_generator_running
-            name: Generator Running
-
-      - type: entities
-        title: PID32 Movement State
-        show_header_toggle: false
-        entities:
-          - entity: binary_sensor.basement_precision_plex_awning_out_active
-            name: Patio Awning Extending
-          - entity: binary_sensor.basement_precision_plex_awning_in_active
-            name: Patio Awning Retracting
-          - entity: binary_sensor.basement_precision_plex_sofa_slide_out
-            name: Sofa Slide Extending
-          - entity: binary_sensor.basement_precision_plex_sofa_slide_in
-            name: Sofa Slide Retracting
-          - entity: binary_sensor.basement_precision_plex_bed_slide_out
-            name: Bedroom Slide Extending
-          - entity: binary_sensor.basement_precision_plex_bed_slide_in
-            name: Bedroom Slide Retracting
-          - entity: binary_sensor.basement_precision_plex_wardrobe_slide_out
-            name: Wardrobe Slide Extending
-          - entity: binary_sensor.basement_precision_plex_wardrobe_slide_in
-            name: Wardrobe Slide Retracting
-
-      - type: markdown
-        title: PID32 Confirmed Mapping
-        content: |
-          | Data byte | Bit | Decode |
-          |---:|---:|---|
-          | 0 | `0x01` | Awning light |
-          | 0 | `0x10` | Water heater |
-          | 0 | `0x40` | Tank heater |
-          | 0 | `0x80` | Water pump |
-          | 1 | `0x02` | Awning retract |
-          | 1 | `0x04` | Awning extend |
-          | 1 | `0x80` | Sofa retract |
-          | 2 | `0x01` | Sofa extend |
-          | 2 | `0x02` | Wardrobe retract |
-          | 2 | `0x04` | Wardrobe extend |
-          | 2 | `0x08` | Bedroom slide retract |
-          | 2 | `0x10` | Bedroom slide extend |
-          | 6 | `0x40` | Generator running |
-
-  - title: Research
-    path: research
-    icon: mdi:flask-outline
-    cards:
-      - type: markdown
-        title: Firmware Investigation Controls
-        content: |
-          The controls below are a subset of the v0.6.10 example's diagnostics. Analyzer results,
-          raw frames, flight-recorder output, and command correlations are
-          written to the **ESPHome device logs**, not Home Assistant entities.
-
-          **Flight recorder:** press the button, immediately perform the action
-          being investigated, then capture the following 10 seconds of ESPHome
-          logs.
-
-          **PID5E test warning:** the muted awning-light test transmits a real
-          `00 00` PID5E toggle. Maintain line-of-sight and use it only during
-          intentional command-path testing.
-
-      - type: entities
-        title: ESPHome LIN Controls
-        show_header_toggle: false
-        entities:
-          - entity: button.basement_precision_plex_serial_connection_lin_flight_recorder_10s
-            name: Start 10-Second Flight Recorder
-          - entity: button.basement_precision_plex_serial_connection_lin_test_pid5e_muted_awning_light_toggle
-            name: TEST - Muted PID5E Awning Light Toggle
-
-      - type: markdown
-        title: Protocol Status
-        content: |
-          | PID | Status | Purpose |
-          |---|---|---|
-          | `1F` | Command learner | Touchscreen command channel |
-          | `32` | Decoded | Output and movement bitmap |
-          | `37` | Mostly decoded | Two-zone HVAC status |
-          | `5E` | Native commands active | Outputs, leased motion and generator requests |
-          | `76` | HVAC command layout observed | Wireless TP zone, operation, target and sequence |
-          | `9C` | Rear fan correlations observed | Receive-only auxiliary telemetry; publisher open |
-          | `BA` | Decoded | Battery, tanks, propane, generator state/runtime |
-          | `DD` | Front fan correlations observed | Receive-only auxiliary telemetry; publisher open |
-          | `EC` | Decoded | AC/converter and ignition flags |
-
-          Validation watch: confirm the generator runtime whole-hour rollover.
-
-      - type: markdown
-        title: Confirmed Command Payloads
-        content: |
-          | Payload | Command |
-          |---|---|
-          | `00 00` | Awning light toggle |
-          | `04 00` | Water heater toggle |
-          | `06 00` | Tank heater relay toggle; touchscreen can override |
-          | `07 00` | Water pump toggle |
-          | `49 00` / `4A 00` | Patio awning retract / extend |
-          | `4F 00` / `50 00` | Sofa slide retract / extend |
-          | `51 00` / `52 00` | Wardrobe slide retract / extend |
-          | `53 00` / `54 00` | Bedroom slide retract / extend |
-
-          Native LIN commands are available for the supported outputs, leased
-          motion and generator actions. HVAC uses the HA host's Bluetooth path
-          with PID37 confirmation. The optional bridge BLE pilot covers only
-          the awning light. Observed payloads are not all supported native actions.
-
-  - title: Slides
-    path: slides
-    icon: mdi:sofa-outline
-    show_icon_and_title: true
-    type: sections
-    max_columns: 2
-    theme: MooterHome Coach Layout
-    sections:
-    - type: grid
-      column_span: 2
+        </details>
+      grid_options:
+        columns: full
+        rows: auto
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Receiver Details
+      subtitle: Heartbeat, Wi-Fi and last LIN intent
+      grid_options:
+        columns: full
+        rows: auto
       cards:
       - type: markdown
-        title: HA event loop
-        content: |-
-          {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
-          {% set heartbeat = as_timestamp(state_attr(e, 'heartbeat'), 0) -%}
-          {% set recent = state_attr(e, 'recent') or [] -%}
-          {% if not has_value(e) or not heartbeat %}
-          Waiting for the Precision Plex loop monitor.
-          {% else %}
-          **{{ 'Monitoring' if as_timestamp(now()) - heartbeat < 125 else 'Check heartbeat' }}** · 50 ms checks · {{ heartbeat | timestamp_custom('%H:%M:%S') }} last update
+        content: |
+          {% set transport = 'sensor.basement_precision_plex_telemetry_transport' -%}
+          {% macro reading(key) -%}
+          {% set value = state_attr(transport, key) -%}
+          {{ 'Active' if value is true else 'Inactive' if value is false else 'Unavailable' }}
+          {%- endmacro %}
+          **COM1** supplies coach telemetry. The **wireless TP** handles LIN commands and acknowledgments.
 
-          | Since monitor start | Count |
-          |:--|--:|
-          | Over 100 ms | {{ state_attr(e,'session_stalls') }} |
-          | At least 600 ms | {{ state_attr(e,'session_600ms') }} |
-          | At least 800 ms | {{ state_attr(e,'session_800ms') }} |
+          - **Receiver heartbeat** · {{ reading('lin_event_snapshot_active') }}
+          - **LIN bus traffic** · {{ reading('lin_bus_active') }}
+          - **LIN telemetry** · {{ reading('lin_telemetry_active') }}
+          - **Receiver Wi-Fi** · {{ states('sensor.precision_plex_lin_reciever_wifi_signal') ~ ' dBm' if has_value('sensor.precision_plex_lin_reciever_wifi_signal') else 'Unavailable' }}
+          - **Receiver IP** · {{ states('sensor.precision_plex_lin_reciever_ip_address') }}
 
-          Peak delay **{{ state_attr(e,'peak_delay_ms') }} ms** · {{ states(e) }} recorded across restarts
-          {% if not state_attr(e,'sampler_active') %}
+          <details>
+          <summary><strong>Bridge and last LIN intent</strong></summary>
 
-          Stack sampling unavailable.
-          {% endif %}
-          {% if recent %}
+          {% set transport = 'sensor.basement_precision_plex_telemetry_transport' -%}
+          {% set action = state_attr(transport, 'lin_command_action') -%}
+          {% set key = state_attr(transport, 'lin_command_key') -%}
+          {% set sequence = state_attr(transport, 'lin_command_sequence') -%}
+          {% set capability = state_attr(transport, 'lin_command_intent_capable') -%}
+          {% set source = state_attr(transport, 'lin_command_source') -%}
+          {% set phase = state_attr(transport, 'lin_command_phase') -%}
+          - **LIN bridge ID** · {{ state_attr(transport, 'lin_bridge_id') or 'Unavailable' }}
+          - **Firmware** · {{ state_attr(transport, 'lin_firmware_version') or 'Unavailable' }}
+          - **Command intent reporting** · {{ 'Active' if capability is true else 'Inactive' if capability is false else 'Unavailable' }}
+          - **Last observed intent** · {{ action ~ ' ' ~ key if action and key and action != 'none' and key != 'none' else 'No intent observed' if sequence == 0 else 'Unavailable' }}
+          - **Source** · {{ source if source and source != 'none' else '—' }}
+          - **Phase** · {{ phase if phase and phase != 'none' else '—' }}
+          - **Sequence** · {{ sequence if sequence is not none else 'Unavailable' }}
 
-          Latest · {{ as_timestamp(recent[0].at) | timestamp_custom('%b %d %H:%M:%S') }} · **{{ recent[0].delay_ms }} ms**
-          {% endif %}
-          {% endif %}
-      - type: markdown
-        title: Recent HA stalls
-        content: |-
-          {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
-          {% set recent = state_attr(e,'recent') or [] -%}
-          {% if not has_value(e) %}
-          Waiting for the Precision Plex loop monitor.
-          {% elif not recent %}
-          **No stalls over 100 ms recorded.** Monitoring continues between slide commands.
-          {% else %}
-          | Recovery | Delay | Loop CPU | HA CPU | GC |
-          |:--|--:|--:|--:|--:|
-          {% for r in recent -%}
-          | {{ as_timestamp(r.at) | timestamp_custom('%m/%d %H:%M:%S') }} | {{ r.delay_ms }} | {{ r.loop_cpu_ms }} | {{ r.process_cpu_ms }} | {{ r.collections }} |
-          {% endfor %}
-          Times in ms. CPU and garbage collections cover the full check interval.
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: LIN Command Health
+      icon: mdi:shield-check-outline
+    - type: custom:mushroom-template-card
+      entity: binary_sensor.basement_precision_plex_lin_command_path_problem
+      primary: Receiver / Bus
+      secondary: |
+        {% set state = states(config.entity) -%}
+        {% set reasons = state_attr(config.entity, 'missing_command_paths') or [] -%}
+        {{ 'OK' if state == 'off' else ('Needs attention' ~ ('\n' ~ reasons | join(', ') if reasons else '')) if state == 'on' else 'Unavailable' }}
+      icon: mdi:lan-connect
+      color: |
+        {{ {'off': 'primary', 'on': 'var(--warning-color, #b36a16)'}.get(states(config.entity), 'secondary-text') }}
+      tap_action:
+        action: more-info
+      multiline_secondary: true
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: custom:mushroom-template-card
+      entity: binary_sensor.basement_precision_plex_lin_generator_command_problem
+      primary: Generator
+      secondary: |
+        {% set state = states(config.entity) -%}
+        {% set reasons = state_attr(config.entity, 'missing_command_paths') or [] -%}
+        {{ 'OK' if state == 'off' else ('Needs attention' ~ ('\n' ~ reasons | join(', ') if reasons else '')) if state == 'on' else 'Unavailable' }}
+      icon: mdi:engine-outline
+      color: |
+        {{ {'off': 'primary', 'on': 'var(--warning-color, #b36a16)'}.get(states(config.entity), 'secondary-text') }}
+      tap_action:
+        action: more-info
+      multiline_secondary: true
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: custom:mushroom-template-card
+      entity: binary_sensor.basement_precision_plex_lin_output_and_motion_command_problem
+      primary: Outputs / Motion
+      secondary: |
+        {% set state = states(config.entity) -%}
+        {% set reasons = state_attr(config.entity, 'missing_command_paths') or [] -%}
+        {{ 'OK' if state == 'off' else ('Needs attention' ~ ('\n' ~ reasons | join(', ') if reasons else '')) if state == 'on' else 'Unavailable' }}
+      icon: mdi:arrow-expand-horizontal
+      color: |
+        {{ {'off': 'primary', 'on': 'var(--warning-color, #b36a16)'}.get(states(config.entity), 'secondary-text') }}
+      tap_action:
+        action: more-info
+      multiline_secondary: true
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      content: |
+        <details>
+        <summary><strong>Transport Behavior</strong></summary>
 
-          {% for r in recent %}
-          **{{ as_timestamp(r.at) | timestamp_custom('%H:%M:%S') }} · {{ r.delay_ms }} ms** · Block I/O in/out {{ r.reads }}/{{ r.writes }}
+        Precision Plex prefers fresh LIN telemetry and falls back to
+        Bluetooth for readings with an equivalent source.
 
-          {{ r.trigger_count }} automation/script starts{% for a in r.triggers %} · `{{ a }}`{% endfor %}
+        The awning light, water heater, water pump, patio awning, slides, and
+        generator prefer LIN when their command paths are available. Bluetooth
+        can take over before LIN sends anything. An unconfirmed LIN result
+        ends the request. An idle Bluetooth connection can be released when
+        all LIN command paths are available.
 
-          {{ r.service_count }} service calls{% for s in r.services %} · `{{ s }}`{% endfor %}
-          {% if loop.first and r.stack %}
+        - **Injector** · {{ state_attr('sensor.basement_precision_plex_telemetry_transport', 'lin_injector_id') or 'Not configured' }}
+        - **Injector firmware** · {{ state_attr('sensor.basement_precision_plex_telemetry_transport', 'lin_injector_firmware') or 'Unavailable' }}
 
-          Sample · `{{ r.stack }}`
-          {% endif %}
+        Receiver / Bus reports bridge selection, heartbeat, or bus-traffic
+        problems. Generator and Outputs / Motion report problems after six
+        continuous seconds and clear when their own paths recover. Each
+        command checks live availability before sending.
 
-          {% endfor %}
-          Offsets are relative to the missed check. Events from 2 s before through 1 s after recovery are context, not proof of cause.
-          {% endif %}
-    - type: grid
+        </details>
+      grid_options:
+        columns: full
+        rows: auto
+- title: Coach
+  path: coach-telemetry
+  icon: mdi:rv-truck
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  theme: MooterHome Coach Layout
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Coach Power
+      icon: mdi:lightning-bolt-outline
+    - type: tile
+      entity: sensor.basement_precision_plex_coach_battery
+      name: House Bus Voltage
+      icon: mdi:car-battery
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_tank_heater
+      name: Tank Heater
+      icon: mdi:radiator
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_ac_converter_present
+      name: 120 V AC Present
+      icon: mdi:power-plug-outline
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_ignition
+      name: Ignition
+      icon: mdi:key-variant
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+  - type: grid
+    cards:
+    - type: heading
+      heading: Generator
+      icon: mdi:engine-outline
+    - type: custom:mooterhome-generator-status-card
+      card_mod:
+        style: |
+          ha-card { gap: 0; padding: 0; }
+          .banner {
+            align-items: flex-start;
+            min-height: 72px;
+            padding: 12px;
+          }
+          .copy { gap: 2px; }
+          .copy .label { font-weight: 500; line-height: 1.3; }
+          .engine { font-size: clamp(17px, 1.5vw, 24px); }
+          .details { padding: 12px 15px 15px; }
+          .banner[data-kind="running"] {
+            --generator-color: color-mix(in srgb, var(--primary-color) 75%, var(--primary-text-color));
+          }
+      entities:
+        running: binary_sensor.basement_precision_plex_generator_running
+        status: sensor.basement_precision_plex_generator_status
+        runtime: sensor.basement_precision_plex_generator_runtime
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Tank Levels
+      icon: mdi:water-outline
+    - square: false
+      type: grid
+      columns: 2
+      grid_options:
+        columns: full
+        rows: auto
       cards:
-      - type: heading
-        heading: Sofa slide
-        icon: mdi:sofa-outline
+      - type: custom:mooterhome-tank-gauge-card
+        entity: sensor.basement_precision_plex_fresh_water
+        name: Fresh Tank
+        severity:
+          green: 67
+          yellow: 33
+          red: 0
+      - type: custom:mooterhome-tank-gauge-card
+        entity: sensor.basement_precision_plex_grey_tank
+        name: Grey Tank
+        severity:
+          green: 0
+          yellow: 33
+          red: 67
+      - type: custom:mooterhome-tank-gauge-card
+        entity: sensor.basement_precision_plex_black_tank
+        name: Black Tank
+        severity:
+          green: 0
+          yellow: 33
+          red: 67
+      - type: custom:mooterhome-tank-gauge-card
+        entity: sensor.basement_precision_plex_propane
+        name: Propane
+        severity:
+          green: 50
+          yellow: 25
+          red: 0
+  - type: grid
+    cards:
+    - type: heading
+      heading: Telemetry & Power References
+      icon: mdi:clipboard-pulse-outline
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Generator Runtime Source
+      subtitle: Preferred LIN and Bluetooth fallback
+      grid_options:
+        columns: full
+        rows: auto
+      cards:
+      - type: custom:mushroom-template-card
+        entity: sensor.basement_precision_plex_generator_runtime
+        primary: Generator Runtime Source
+        secondary: |
+          {% set source = state_attr(config.entity, 'telemetry_source') -%}
+          {{ 'Unavailable' if states(config.entity) in ['unknown', 'unavailable'] else {'lin': 'LIN (PIDBA) · preferred source', 'bluetooth': 'Bluetooth · fallback'}.get(source, 'Source unavailable') }}
+        icon: mdi:timer-outline
+        color: |
+          {% set source = state_attr(config.entity, 'telemetry_source') -%}
+          {{ 'primary' if has_value(config.entity) and source in ['lin', 'bluetooth'] else 'secondary-text' }}
+        tap_action:
+          action: more-info
+        card_mod: *workbench_live_banner
+        grid_options:
+          columns: full
+          rows: auto
+    - type: markdown
+      content: |
+        <details>
+        <summary><strong>120 V AC and related signals</strong></summary>
+
+        | Signal | Definition and scope |
+        |---|---|
+        | **120 V AC Present** | LIN PID `0xEC`, D2 mask `0x04`. The installed Georgetown cargo labels it “120V Present.” The vendor 34M5 profile defines `AC_120V_Present` as `0x00000400` in the packed status word. This is a coach-level presence flag. The sensing point and voltage at each HVAC unit are still unverified. |
+        | **BLE power service type** | Android decodes No Service, Generator, and 15/20/30/50 A service. Firmware version 3 and later use the high nibble of Packet A byte 2. Older firmware uses Packet B byte 18. The 34M5 profile declares zero current sensors and neither Mini nor Midi PCS. Service-type telemetry is unverified on this coach. |
+        | **Per-zone HVAC status** | BLE Packet C distinguishes A/C Enabled, Running, or Shed and Heat Pump Enabled, On, or Shed. It also carries a compressor inhibit timer. These fields describe equipment state and availability. They provide no confirmed per-zone line-voltage measurement. |
+        | **Generator running** | HA combines generator state with sustained AC presence to infer shore power. Generator running by itself does not confirm that the transfer switch has connected the generator to the coach. |
+
+        </details>
+
+        <details>
+        <summary><strong>HVAC power-source validation</strong></summary>
+
+        | Source | Observed at (ET) | Generator running | 120 V AC Present | Result |
+        |---|---|---|---|---|
+        | Shore power, confirmed at the coach | 2026-12-18 17:16:37 | Off | On | Flag matched |
+        | Battery only, from HA recorder history | 2026-12-12 06:52:13 to 06:54:05 | Off | Off | Flag matched. Coach was parked and ignition was off. |
+        | Generator running, shore disconnected | 2026-12-19 11:21:16 to 11:23:50 | On | Off | Flag did not assert. The passenger reported that an appliance powered up. |
+
+        On Dec. 12 the flag remained off during travel. At 08:29:54 ET
+        GPS recorded 68.9 mph with the flag off. The flag next turned on
+        at 13:23:51 ET, after parking and switching off the ignition.
+        No Generator Running = On state was retained for either travel day.
+        Recorded generator runtime stayed at 156.2 h. The Dec. 11
+        generator history begins at 19:23 ET, after the drive.
+
+        **Dec. 19 generator test.** AutoStart was in progress before
+        Precision-Plex confirmed `running` at 11:21:16 ET. HA showed
+        120 V AC Present off throughout the observation. In a passive
+        10-second capture starting at 11:23:40 ET, all 111 PIDEC frames
+        reported D2 = `0x01` (ignition on, AC bit `0x04` clear). The
+        bridge and HA agreed. Both rooftop HVAC units were off for the test.
+
+        **After AutoStop.** HA reported stopped at 11:25:23 ET. In a
+        second 10-second capture at 11:26:28 ET, all 111 PIDEC frames again
+        contained `00 00 01 00`. PID32 D6 bit `0x40` was set in all 111
+        running frames and clear in all 111 stopped frames. PID37 showed
+        the same off-mode payloads for both zones in both captures.
+
+        The shore and battery observations matched the flag. The coach
+        owner confirmed that the microwave powers up and both rooftop
+        units cool on generator power even while this flag stays off.
+
+        **Travel HVAC power gate, Dec. 19.** Cooling accepts stable
+        **120 V AC Present** or a healthy generator in confirmed
+        **Running** after warm-up. An AutoStart-in-progress state does
+        not count as Running. The generator path can proceed when PIDEC
+        remains clear. Cooling is enabled in Home Assistant. The mode
+        and command checks are under [Research](/lin-workbench/research)
+        → HVAC Command Tests.
+
+        </details>
+
+        <details>
+        <summary><strong>Georgetown thermostat service and generator fallback</strong></summary>
+
+        The Georgetown 5.2.194 cargo's thermostat header script `0x5224`
+        at file offset `0x5D0432` contains **Thermostat - NO SERVICE**.
+        On the generator-configured path, it restores the normal title
+        when the generator-state value is exactly `1` (Running), even if
+        the service value is zero. The banner script `0x539A` at
+        `0x5D8270` displays **Plug In Coach or Start Gen** when the service
+        value is zero and the generator is not Running.
+
+        The switch-status handler `0x4080` at `0x595A9A` sets the internal
+        service value `0x47BB` to `2` if its **120V Present** switch
+        input is set, to `5` if that input is clear and generator state
+        `0x3EBC` is `1`, and otherwise to `0`. The AGS status screen
+        independently labels generator state `1` **Off/Running** when
+        AGS is disabled. AutoStart in progress does not satisfy that branch.
+        A separate power-service handler also populates the service value
+        on builds that receive explicit service-type data.
+
+        The zone display distinguishes **Compr Wait**, **AC Enabled**,
+        **AC Compr Shed**, and **AC Running** (`0x531A` at `0x5D5E1C`).
+        The service indication can clear on generator-running feedback
+        alone. It does not independently confirm transfer or voltage at a
+        rooftop unit.
+
+        </details>
+      grid_options:
+        columns: full
+        rows: auto
+- title: HVAC
+  path: hvac
+  icon: mdi:air-conditioner
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  theme: MooterHome Coach Layout
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: custom:mooterhome-compact-coach-card
+      display: hvac
+      card_mod:
+        style: |
+          .mode:is([data-mode="heat"], [data-mode="cool"]) {
+            --mode-accent: color-mix(in srgb, var(--primary-color) 75%, var(--primary-text-color));
+            color: var(--mode-accent);
+            background: color-mix(in srgb, var(--mode-accent) 12%, var(--card-background-color));
+          }
+          .hvac-map {
+            width: min(100%, 566px);
+            container-type: inline-size;
+          }
+          .zone { gap: clamp(3px, 1cqi, 6px); }
+          .zone .label { font-size: clamp(12px, 3cqi, 17px); }
+          .room { font-size: clamp(23px, 9.6cqi, 54px); }
+          .setpoint, .mode { font-size: clamp(11px, 2.65cqi, 15px); }
+      entities:
+        front:
+          temperature: sensor.basement_precision_plex_hvac_zone_1_room_temperature
+          setpoint: sensor.basement_precision_plex_hvac_zone_1_setpoint
+          mode: sensor.basement_precision_plex_hvac_zone_1_mode
+        rear:
+          temperature: sensor.basement_precision_plex_hvac_zone_2_room_temperature
+          setpoint: sensor.basement_precision_plex_hvac_zone_2_setpoint
+          mode: sensor.basement_precision_plex_hvac_zone_2_mode
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Live Operation
+      icon: mdi:thermostat
+    - type: custom:mushroom-template-card
+      entity: sensor.basement_precision_plex_hvac_zone_1_operating_state
+      primary: Front HVAC
+      secondary: >-
+        {% set lockout = 'binary_sensor.basement_precision_plex_hvac_zone_1_compressor_lockout' -%}
+        {% set seconds = states('sensor.basement_precision_plex_hvac_zone_1_compressor_lockout') | int(0) -%}
+        {% if is_state(lockout, 'on') -%}
+          Compressor wait{{ '\n' ~ seconds ~ ' s remaining' if seconds > 0 else '' }}
+        {%- elif has_value(config.entity) -%}
+          {{ states(config.entity) | replace('_', ' ') | capitalize }}
+        {%- else -%}Unavailable{%- endif %}
+      icon: mdi:thermostat
+      color: >-
+        {{ 'var(--warning-color, #b36a16)' if is_state('binary_sensor.basement_precision_plex_hvac_zone_1_compressor_lockout', 'on')
+            else 'primary' if has_value(config.entity) and states(config.entity) | lower not in ['off', 'idle', 'stopped'] else 'secondary-text' }}
+      tap_action:
+        action: more-info
+      multiline_secondary: true
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: custom:mushroom-template-card
+      entity: sensor.basement_precision_plex_hvac_zone_2_operating_state
+      primary: Rear HVAC
+      secondary: >-
+        {% set lockout = 'binary_sensor.basement_precision_plex_hvac_zone_2_compressor_lockout' -%}
+        {% set seconds = states('sensor.basement_precision_plex_hvac_zone_2_compressor_lockout') | int(0) -%}
+        {% if is_state(lockout, 'on') -%}
+          Compressor wait{{ '\n' ~ seconds ~ ' s remaining' if seconds > 0 else '' }}
+        {%- elif has_value(config.entity) -%}
+          {{ states(config.entity) | replace('_', ' ') | capitalize }}
+        {%- else -%}Unavailable{%- endif %}
+      icon: mdi:thermostat
+      color: >-
+        {{ 'var(--warning-color, #b36a16)' if is_state('binary_sensor.basement_precision_plex_hvac_zone_2_compressor_lockout', 'on')
+            else 'primary' if has_value(config.entity) and states(config.entity) | lower not in ['off', 'idle', 'stopped'] else 'secondary-text' }}
+      tap_action:
+        action: more-info
+      multiline_secondary: true
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: custom:mooterhome-hvac-diagnostics-card
+      entities:
+        front:
+          phase: sensor.basement_precision_plex_hvac_zone_1_request_phase
+          operating_state: sensor.basement_precision_plex_hvac_zone_1_operating_state
+          fan: sensor.basement_precision_plex_hvac_zone_1_fan
+          lockout: binary_sensor.basement_precision_plex_hvac_zone_1_compressor_lockout
+          countdown: sensor.basement_precision_plex_hvac_zone_1_compressor_lockout
+        rear:
+          phase: sensor.basement_precision_plex_hvac_zone_2_request_phase
+          operating_state: sensor.basement_precision_plex_hvac_zone_2_operating_state
+          fan: sensor.basement_precision_plex_hvac_zone_2_fan
+          lockout: binary_sensor.basement_precision_plex_hvac_zone_2_compressor_lockout
+          countdown: sensor.basement_precision_plex_hvac_zone_2_compressor_lockout
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Equipment & References
+      icon: mdi:book-open-variant-outline
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Georgetown 34M5 HVAC
+      subtitle: Installed equipment and verified behavior
+      grid_options:
+        columns: full
+        rows: auto
+      cards:
+      - type: markdown
+        title: Georgetown 34M5 HVAC
+        content: |
+          | Zone | Configured equipment |
+          |---|---|
+          | 1 · Front | Atwood A/C, two cooling fan speeds, heat pump and furnace |
+          | 2 · Rear | Atwood A/C, two cooling fan speeds and heat pump |
+
+          **Verified on the coach.** A rear setpoint sent over Bluetooth from
+          Home Assistant reached the Wireless TP. The touchscreen could take
+          over locally, and a fresh Bluetooth command could take over again.
+
+          **Fan in Auto.** The Georgetown touchscreen uses the difference
+          between room temperature and setpoint to choose Low or High for both
+          zones, then sends the request on `0x1F`. In the rear High capture,
+          `0x9C` changed before `0x37` reported High. During the rear sweep, B6
+          went `41 → 47 → 41`. The high nibble stayed at `4` (Auto) while the
+          low nibble tracked the running fan, Low → High → Low.
+
+          Use the coach touchscreen for routine changes. See **Research →
+          HVAC Command Tests** for the packet layout, test results and open checks.
+        grid_options:
+          columns: full
+          rows: auto
+    - type: markdown
+      content: |
+        <details>
+        <summary><strong>Home Assistant climate controls and Apple Home plan</strong></summary>
+
+        | Zone | Climate entity |
+        |---|---|
+        | 1 · Front | `climate.basement_precision_plex_front_hvac` |
+        | 2 · Rear | `climate.basement_precision_plex_rear_hvac` |
+
+        Live LIN PID37 supplies temperatures, selected settings and
+        operating state, including touchscreen edits. Each command opens a
+        short-lived Bluetooth connection to the paired Wireless TP and
+        waits for PID37 confirmation. Mode and fan commands verify each
+        step before advancing. HVAC commands require fresh PID37 feedback.
+
+        Both entities offer Off, Cool and Heat. Front presets select Heat
+        Pump, Furnace or Auto Heat. Rear Heat selects its Heat Pump.
+        Fan selection offers Auto, Low and High in Cool and Off, Low and
+        High in HVAC Off. The heating modes hide manual fan selection.
+
+        Both zones are exposed as Thermostat accessories through HomeKit
+        Bridge. Apple Home showed Cool at 73 °F and a fan slider for each
+        zone.
+
+        **Dec 18 Apple Home fan readback.** HA reported Auto for both
+        zones. LIN PID37 B6 was `0x40` for both, with `4` indicating Auto
+        selected and `0` indicating idle in Cool. Apple Home displayed
+        100% on both fan sliders. The HomeKit bridge gives Auto its own
+        state and leaves the rotation-speed slider at its previous value.
+        The slider starts at 100%, so its percentage in Auto does not
+        indicate the actual fan speed.
+
+        **Pending power-aware controls.** Keep both thermostats readable
+        while PID37 is live. Show a reason when an individual command is
+        blocked, such as missing 120 V, unknown power state, or a reported
+        compressor wait. The cargo defaults are a 5 °F gap and a
+        five-minute backup timer. An enabled outdoor sensor locks out
+        Heat Pump selection below 45 °F. The app and cargo review found
+        no direct Furnace command over BLE. Verify battery-only access to
+        front Furnace through Next Mode and check Auto Heat behavior before
+        setting power rules.
+        Test that Apple Home reflects the confirmed coach state after a
+        blocked command.
+
+        See [Coach → Coach Power](/lin-workbench/coach-telemetry) for the
+        source checks and [Research → HVAC Command Tests](/lin-workbench/research)
+        for the full validation checklist.
+
+        [HomeKit Bridge climate accessory types](https://www.home-assistant.io/integrations/homekit/#climate-accessory-type)
+
+        </details>
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      content: |
+        <details>
+        <summary><strong>PID37 Decode Reference</strong></summary>
+
+        Zone 1 is the front unit. Zone 2 is the rear unit. Use the coach
+        touchscreen to change modes and setpoints.
+
+        | Field | Current interpretation |
+        |---|---|
+        | B4 | Selected HVAC mode; zone-aware |
+        | B5 | Request, phase, or controller context |
+        | B6 | High nibble is selected fan mode. Front Off, Low, High and Auto are verified, as is rear Auto. The low nibble is fan status. Advertised Packet C matched both nibbles during the front Low, High and Auto sweep. |
+        | B7 | Room temperature in °F |
+        | B8 | Setpoint in °F |
+        | B9 | Compressor anti-short-cycle restart delay |
+        | B10 | Static/reserved candidate; `0x06` observed |
+
+        Furnace blower operation is not confirmed in PID37. Furnace phase is
+        currently inferred from B5.
+
+        </details>
+      grid_options:
+        columns: full
+        rows: auto
+- title: Outputs
+  path: outputs-and-motion
+  icon: mdi:toggle-switch
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  theme: MooterHome Coach Layout
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Live Slide & Awning Positions
+      icon: mdi:arrow-expand-horizontal
+    - type: custom:mooterhome-slides-status-card
+      card_mod:
+        style: |
+          h2 { display: none; }
+          .status {
+            background: color-mix(in srgb, var(--state-color) 12%, var(--card-background-color));
+          }
+      entities:
+        wardrobe:
+          cover: cover.basement_precision_plex_wardrobe_slide
+          moving_in: binary_sensor.basement_precision_plex_wardrobe_slide_in
+          moving_out: binary_sensor.basement_precision_plex_wardrobe_slide_out
+        sofa:
+          cover: cover.basement_precision_plex_sofa_slide
+          moving_in: binary_sensor.basement_precision_plex_sofa_slide_in
+          moving_out: binary_sensor.basement_precision_plex_sofa_slide_out
+        bedroom:
+          cover: cover.basement_precision_plex_bedroom_slide
+          moving_in: binary_sensor.basement_precision_plex_bed_slide_in
+          moving_out: binary_sensor.basement_precision_plex_bed_slide_out
+        awning:
+          cover: cover.basement_precision_plex_patio_awning
+          moving_in: binary_sensor.basement_precision_plex_awning_in_active
+          moving_out: binary_sensor.basement_precision_plex_awning_out_active
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Output Feedback
+      icon: mdi:toggle-switch-outline
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_awning_light_state
+      name: Awning Light
+      icon: mdi:outdoor-lamp
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_water_heater_state
+      name: Water Heater
+      icon: mdi:water-boiler
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_tank_heater
+      name: Tank Heater
+      icon: mdi:radiator
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_water_pump_state
+      name: Water Pump
+      icon: mdi:pump
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+    - type: tile
+      entity: binary_sensor.basement_precision_plex_generator_running
+      name: Generator Running
+      icon: mdi:engine-outline
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: 6
+        rows: auto
+      color: primary
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Output & Movement Diagnostics
+      icon: mdi:pulse
+    - type: custom:mooterhome-slides-diagnostics-card
+      entities:
+        wardrobe:
+          cover: cover.basement_precision_plex_wardrobe_slide
+          moving_in: binary_sensor.basement_precision_plex_wardrobe_slide_in
+          moving_out: binary_sensor.basement_precision_plex_wardrobe_slide_out
+        sofa:
+          cover: cover.basement_precision_plex_sofa_slide
+          moving_in: binary_sensor.basement_precision_plex_sofa_slide_in
+          moving_out: binary_sensor.basement_precision_plex_sofa_slide_out
+        bedroom:
+          cover: cover.basement_precision_plex_bedroom_slide
+          moving_in: binary_sensor.basement_precision_plex_bed_slide_in
+          moving_out: binary_sensor.basement_precision_plex_bed_slide_out
+        awning:
+          cover: cover.basement_precision_plex_patio_awning
+          moving_in: binary_sensor.basement_precision_plex_awning_in_active
+          moving_out: binary_sensor.basement_precision_plex_awning_out_active
+      awning_method: sensor.basement_precision_plex_awning_control_method
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      content: |
+        <details>
+        <summary><strong>PID32 Confirmed Mapping</strong></summary>
+
+        The feedback cards show Home Assistant's current state, which can
+        include a pending command or Bluetooth fallback. This table maps the
+        raw LIN feedback bits.
+
+        | Data byte | Bit | Decode |
+        |---:|---:|---|
+        | 0 | `0x01` | Awning light |
+        | 0 | `0x10` | Water heater |
+        | 0 | `0x40` | Tank heater |
+        | 0 | `0x80` | Water pump |
+        | 1 | `0x01` | Sofa extend |
+        | 1 | `0x02` | Awning retract |
+        | 1 | `0x04` | Awning extend |
+        | 1 | `0x08` | Bedroom slide extend |
+        | 1 | `0x10` | Bedroom slide retract |
+        | 1 | `0x80` | Sofa retract |
+        | 2 | `0x02` | Wardrobe retract |
+        | 2 | `0x04` | Wardrobe extend |
+        | 6 | `0x40` | Generator running |
+
+        </details>
+      grid_options:
+        columns: full
+        rows: auto
+- title: Slides
+  path: slides
+  icon: mdi:sofa-outline
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  theme: MooterHome Coach Layout
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Live Slide Status
+      icon: mdi:arrow-expand-horizontal
+    - type: grid
+      columns: 3
+      square: false
+      grid_options: &slide_summary_grid
+        columns: full
+        rows: auto
+      visibility:
+      - condition: screen
+        media_query: "(min-width: 900px)"
+      cards: &slide_summaries
       - type: custom:mushroom-template-card
         entity: sensor.precision_plex_lin_receiver_sofa_can_drive
-        primary: "{{ states('sensor.precision_plex_lin_receiver_sofa_can_drive') }} · Lippert 697096"
+        primary: Sofa slide
         secondary: |-
           {% set c = 'cover.basement_precision_plex_sofa_slide' %}
           {% set req = state_attr(c,'active_ha_direction') %}
           {% set pos = state_attr(c,'current_position') %}
+          {{ states('sensor.precision_plex_lin_receiver_sofa_can_drive') }}
+          Lippert 697096
           HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
           LIN in · {{ states('binary_sensor.basement_precision_plex_sofa_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_sofa_slide_out') }}
           Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
         multiline_secondary: true
         icon: mdi:engine-outline
-        icon_color: "{{ 'teal' if is_state('sensor.precision_plex_lin_receiver_sofa_can_drive','Stopped') else 'blue' if states('sensor.precision_plex_lin_receiver_sofa_can_drive') in ['Extending','Retracting'] else 'amber' }}"
+        color: >-
+          {% set drive = states(config.entity) %}
+          {{ 'var(--warning-color, #b36a16)' if drive in ['Extending', 'Retracting', 'Homing', 'Offline', 'Ambiguous', 'Unknown']
+              else 'secondary-text' }}
         tap_action:
           action: more-info
-      - type: entities
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_last_drive
-          name: Last observed drive interval
-          icon: mdi:timer-outline
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_voltage
-          name: Controller supply
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_address
-          name: CAN address
-          icon: mdi:lan
-      - type: entities
-        title: Motor permissions
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_output_latch
-          name: Output fault latch
-          icon: mdi:lock-alert-outline
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_forward_permitted
-          name: Forward permitted
-          icon: mdi:arrow-right-circle-outline
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_reverse_permitted
-          name: Reverse permitted
-          icon: mdi:arrow-left-circle-outline
-      - type: markdown
-        title: Full travel & learning
-        content: |-
-          {% set cover = 'cover.basement_precision_plex_sofa_slide' %}
-          **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
+        card_mod: *workbench_live_banner
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_wardrobe_can_drive
+        primary: Wardrobe slide
+        secondary: |-
+          {% set c = 'cover.basement_precision_plex_wardrobe_slide' %}
+          {% set req = state_attr(c,'active_ha_direction') %}
+          {% set pos = state_attr(c,'current_position') %}
+          {{ states('sensor.precision_plex_lin_receiver_wardrobe_can_drive') }}
+          Lippert 697096
+          HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
+          LIN in · {{ states('binary_sensor.basement_precision_plex_wardrobe_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_wardrobe_slide_out') }}
+          Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
+        multiline_secondary: true
+        icon: mdi:engine-outline
+        color: >-
+          {% set drive = states(config.entity) %}
+          {{ 'var(--warning-color, #b36a16)' if drive in ['Extending', 'Retracting', 'Homing', 'Offline', 'Ambiguous', 'Unknown']
+              else 'secondary-text' }}
+        tap_action:
+          action: more-info
+        card_mod: *workbench_live_banner
+      - type: custom:mushroom-template-card
+        entity: sensor.precision_plex_lin_receiver_bedroom_can_drive
+        primary: Bedroom slide
+        secondary: |-
+          {% set c = 'cover.basement_precision_plex_bedroom_slide' %}
+          {% set req = state_attr(c,'active_ha_direction') %}
+          {% set pos = state_attr(c,'current_position') %}
+          {{ states('sensor.precision_plex_lin_receiver_bedroom_can_drive') }}
+          Lippert 697096
+          HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
+          LIN in · {{ states('binary_sensor.basement_precision_plex_bed_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_bed_slide_out') }}
+          Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
+        multiline_secondary: true
+        icon: mdi:engine-outline
+        color: >-
+          {% set drive = states(config.entity) %}
+          {{ 'var(--warning-color, #b36a16)' if drive in ['Extending', 'Retracting', 'Homing', 'Offline', 'Ambiguous', 'Unknown']
+              else 'secondary-text' }}
+        tap_action:
+          action: more-info
+        card_mod: *workbench_live_banner
+    - type: vertical-stack
+      grid_options: *slide_summary_grid
+      visibility:
+      - condition: screen
+        media_query: "not all and (min-width: 900px)"
+      cards: *slide_summaries
+    - type: markdown
+      content: |
+        **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+      grid_options:
+        columns: full
+        rows: auto
+  - type: grid
+    column_span: 2
+    cards:
+    - type: markdown
+      title: HA event loop
+      content: |-
+        {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
+        {% set heartbeat = as_timestamp(state_attr(e, 'heartbeat'), 0) -%}
+        {% set recent = state_attr(e, 'recent') or [] -%}
+        {% if not has_value(e) or not heartbeat %}
+        Waiting for the Precision Plex loop monitor.
+        {% else %}
+        **{{ 'Monitoring' if as_timestamp(now()) - heartbeat < 125 else 'Check heartbeat' }}** · 50 ms checks · {{ heartbeat | timestamp_custom('%H:%M:%S') }} last update
 
-          {% set e = 'sensor.precision_plex_sofa_travel_observer' %}
-          {% set p = state_attr(e,'position') %}
-          {% set delta = state_attr(e,'release_delta') %}
-          {% set hist = state_attr(e,'history') or [] %}
-          **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
+        | Since monitor start | Count |
+        |:--|--:|
+        | Over 100 ms | {{ state_attr(e,'session_stalls') }} |
+        | At least 600 ms | {{ state_attr(e,'session_600ms') }} |
+        | At least 800 ms | {{ state_attr(e,'session_800ms') }} |
 
-          | Direction | Model | Learned runs | Recent range |
-          |:--|--:|--:|--:|
-          {% for k in ['extend','retract'] -%}
-          {% set r = state_attr(e,k ~ '_runs') or [] -%}
-          | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
-          {% endfor %}
-          {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
+        Peak delay **{{ state_attr(e,'peak_delay_ms') }} ms** · {{ states(e) }} recorded across restarts
+        {% if not state_attr(e,'sampler_active') %}
 
-          **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
+        Stack sampling unavailable.
+        {% endif %}
+        {% if recent %}
 
-          {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
-          {% for run in hist[-3:]|reverse %}
-          {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
+        Latest · {{ as_timestamp(recent[0].at) | timestamp_custom('%b %d %H:%M:%S') }} · **{{ recent[0].delay_ms }} ms**
+        {% endif %}
+        {% endif %}
+    - type: markdown
+      title: Recent HA stalls
+      content: |-
+        {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
+        {% set recent = state_attr(e,'recent') or [] -%}
+        {% if not has_value(e) %}
+        Waiting for the Precision Plex loop monitor.
+        {% elif not recent %}
+        **No stalls over 100 ms recorded.** Monitoring continues between slide commands.
+        {% else %}
+        | Recovery | Delay | Loop CPU | HA CPU | GC |
+        |:--|--:|--:|--:|--:|
+        {% for r in recent -%}
+        | {{ as_timestamp(r.at) | timestamp_custom('%m/%d %H:%M:%S') }} | {{ r.delay_ms }} | {{ r.loop_cpu_ms }} | {{ r.process_cpu_ms }} | {{ r.collections }} |
+        {% endfor %}
+        Times in ms. CPU and garbage collections cover the full check interval.
 
-          {% endfor %}
-          Seeds use existing timer values. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
-      - type: markdown
-        title: LIN startup · Injector
-        content: |-
-          {% set sensor = 'sensor.basement_precision_plex_serial_connection_sofa_startup' -%}
-          {% set r = states(sensor).split() -%}
-          {% set f = states(sensor ~ '_issue').split() -%}
-          {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
-          {% if r|length == 17 -%}
-          **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
-          {% if r[16] == '1' %}
+        {% for r in recent %}
+        **{{ as_timestamp(r.at) | timestamp_custom('%H:%M:%S') }} · {{ r.delay_ms }} ms** · Block I/O in/out {{ r.reads }}/{{ r.writes }}
 
-          **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
-          {% endif %}
+        {{ r.trigger_count }} automation/script starts{% for a in r.triggers %} · `{{ a }}`{% endfor %}
 
-          | Injector clock | Last request |
-          |:---|---:|
-          | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
-          | Start → first hold | {{ ms(r[3]) }} |
-          | First start → PID32 | {{ ms(r[4]) }} |
-          | Final start → PID32 | {{ ms(r[5]) }} |
-          | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
-          | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
-          | PID32 samples during hold | {{ r[14] }} |
-          | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
-          | Longest loop gap | {{ ms(r[13]) }} |
+        {{ r.service_count }} service calls{% for s in r.services %} · `{{ s }}`{% endfor %}
+        {% if loop.first and r.stack %}
 
-          **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
-          {% if f|length == 17 %}
+        Sample · `{{ r.stack }}`
+        {% endif %}
 
-          Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
-          {% endif %}
-          {% elif r == ['waiting'] -%}
-          Waiting for the first HA slide command since injector boot.
-          {% else -%}
-          Injector trace unavailable.
-          {% endif %}
+        {% endfor %}
+        Offsets are relative to the missed check. Events from 2 s before through 1 s after recovery are context, not proof of cause.
+        {% endif %}
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sofa movement
+      icon: mdi:sofa-outline
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_last_drive
+        name: Last observed drive interval
+        icon: mdi:timer-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_voltage
+        name: Controller supply
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_address
+        name: CAN address
+        icon: mdi:lan
+    - type: entities
+      title: Motor permissions
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_output_latch
+        name: Output fault latch
+        icon: mdi:lock-alert-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_forward_permitted
+        name: Forward permitted
+        icon: mdi:arrow-right-circle-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_reverse_permitted
+        name: Reverse permitted
+        icon: mdi:arrow-left-circle-outline
+    - type: markdown
+      title: Full travel & learning
+      content: |-
+        {% set cover = 'cover.basement_precision_plex_sofa_slide' %}
+        **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
 
-          Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
-      - type: markdown
-        title: HA renewal timing · Sofa
-        content: |-
-          {% set entity = 'sensor.precision_plex_sofa_ha_dispatch' -%}
-          {% set r = state_attr(entity, 'last_run') -%}
-          {% set f = state_attr(entity, 'last_issue') -%}
-          {% if states(entity) in ['unavailable','unknown'] %}
-          HA dispatch sensor unavailable.
-          {% elif not r %}
-          Waiting for the first HA command through the LIN injector.
+        {% set e = 'sensor.precision_plex_sofa_travel_observer' %}
+        {% set p = state_attr(e,'position') %}
+        {% set delta = state_attr(e,'release_delta') %}
+        {% set hist = state_attr(e,'history') or [] %}
+        **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
 
-          Timing and injector lease are reported after the command ends.
-          {% else %}
-          **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
+        | Direction | Model | Learned runs | Recent range |
+        |:--|--:|--:|--:|
+        {% for k in ['extend','retract'] -%}
+        {% set r = state_attr(e,k ~ '_runs') or [] -%}
+        | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
+        {% endfor %}
+        {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
 
-          {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
+        **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
 
-          | HA measurement | Peak | Into run |
-          |:--|--:|--:|
-          {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
-          {% if k not in ['can','age'] or r.mode == 'CAN' -%}
-          | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
-          {% endif -%}
-          {% endfor %}
-          **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+        {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
+        {% for run in hist[-3:]|reverse %}
+        {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
 
-          {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
-          {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
-          {% endif %}
-          {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
-          {% endif %}
-          {% if f and f.request_id != r.request_id %}
-          Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
+        {% endfor %}
+        Seeds use existing timer values. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
+    - type: markdown
+      title: LIN startup · Injector
+      content: |-
+        {% set sensor = 'sensor.basement_precision_plex_serial_connection_sofa_startup' -%}
+        {% set r = states(sensor).split() -%}
+        {% set f = states(sensor ~ '_issue').split() -%}
+        {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
+        {% if r|length == 17 -%}
+        **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
+        {% if r[16] == '1' %}
 
-          Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
-          {% endif %}
+        **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
+        {% endif %}
 
-          HA measures calls sent. See injector diagnostics for receipt and release.
-          {% endif %}
-      - type: history-graph
-        title: Drive and LIN signals
-        hours_to_show: 1
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_drive
-          name: CAN drive
-        - entity: binary_sensor.basement_precision_plex_sofa_slide_in
-          name: LIN in
-        - entity: binary_sensor.basement_precision_plex_sofa_slide_out
-          name: LIN out
-      - type: markdown
-        content: |
-          **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
+        | Injector clock | Last request |
+        |:---|---:|
+        | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
+        | Start → first hold | {{ ms(r[3]) }} |
+        | First start → PID32 | {{ ms(r[4]) }} |
+        | Final start → PID32 | {{ ms(r[5]) }} |
+        | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
+        | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
+        | PID32 samples during hold | {{ r[14] }} |
+        | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
+        | Longest loop gap | {{ ms(r[13]) }} |
+
+        **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
+        {% if f|length == 17 %}
+
+        Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
+        {% endif %}
+        {% elif r == ['waiting'] -%}
+        Waiting for the first HA slide command since injector boot.
+        {% else -%}
+        Injector trace unavailable.
+        {% endif %}
+
+        Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
+    - type: markdown
+      title: HA renewal timing · Sofa
+      content: |-
+        {% set entity = 'sensor.precision_plex_sofa_ha_dispatch' -%}
+        {% set r = state_attr(entity, 'last_run') -%}
+        {% set f = state_attr(entity, 'last_issue') -%}
+        {% if states(entity) in ['unavailable','unknown'] %}
+        HA dispatch sensor unavailable.
+        {% elif not r %}
+        Waiting for the first HA command through the LIN injector.
+
+        Timing and injector lease are reported after the command ends.
+        {% else %}
+        **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
+
+        {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
+
+        | HA measurement | Peak | Into run |
+        |:--|--:|--:|
+        {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
+        {% if k not in ['can','age'] or r.mode == 'CAN' -%}
+        | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
+        {% endif -%}
+        {% endfor %}
+        **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+
+        {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+        {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
+        {% endif %}
+        {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
+        {% endif %}
+        {% if f and f.request_id != r.request_id %}
+        Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
+
+        Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
+        {% endif %}
+
+        HA measures calls sent. See injector diagnostics for receipt and release.
+        {% endif %}
+    - type: history-graph
+      title: Drive and LIN signals
+      hours_to_show: 1
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_drive
+        name: CAN drive
+      - entity: binary_sensor.basement_precision_plex_sofa_slide_in
+        name: LIN in
+      - entity: binary_sensor.basement_precision_plex_sofa_slide_out
+        name: LIN out
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sofa diagnostics
+      icon: mdi:clipboard-pulse-outline
+    - type: custom:mushroom-template-card
+      entity: sensor.precision_plex_lin_receiver_sofa_can_faults
+      primary: "Sofa · 00:00:00:11:11:2C"
+      secondary: "{{ states('sensor.precision_plex_lin_receiver_sofa_can_faults') }}"
+      icon: mdi:alert-circle-outline
+      color: >-
+        {% set faults = states(config.entity) %}
+        {{ 'secondary-text' if not has_value(config.entity) else 'var(--error-color, #c62828)' if 'Active' in faults
+            else 'primary' if faults == 'None' else 'var(--warning-color, #b36a16)' }}
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      title: Last complete fault read
+      content: |
+        {% set age=states('sensor.precision_plex_lin_receiver_sofa_can_record_age') %}
+        {% set records=states('sensor.precision_plex_lin_receiver_sofa_can_records') %}
+        {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
+        {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
+
+        {% if ':' in records %}
+        | DTC | Description | Cycles |
+        |:---|:---|---:|
+        {% for entry in records.split(', ') if ':' in entry -%}
+        {% set code, cycles = entry.split(':') -%}
+        | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
+        {% endfor %}
+        {% elif records == 'None' %}No stored codes at last read.{% endif %}
+
+        Cycles are controller power-cycle counters. The live status above can change before the next idle read.
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_records
+        name: Raw records
+        icon: mdi:clipboard-text-clock-outline
+      - entity: sensor.precision_plex_lin_receiver_sofa_can_record_age
+        name: Time since last complete read
+        icon: mdi:clock-outline
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Controller Health & Interlocks
+      subtitle: Controller readings and raw interlock codes
+      grid_options:
+        columns: full
+        rows: auto
+      cards:
       - type: entities
         title: Controller health
         show_header_toggle: false
@@ -607,206 +1389,202 @@ views:
         - entity: sensor.precision_plex_lin_receiver_sofa_can_park_brake_behavior
           name: Parking brake · PID 260
           icon: mdi:car-brake-parking
-    - type: grid
+  - type: grid
+    cards:
+    - type: heading
+      heading: Wardrobe movement
+      icon: mdi:wardrobe-outline
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_last_drive
+        name: Last observed drive interval
+        icon: mdi:timer-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_voltage
+        name: Controller supply
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_address
+        name: CAN address
+        icon: mdi:lan
+    - type: entities
+      title: Motor permissions
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_output_latch
+        name: Output fault latch
+        icon: mdi:lock-alert-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_forward_permitted
+        name: Forward permitted
+        icon: mdi:arrow-right-circle-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_reverse_permitted
+        name: Reverse permitted
+        icon: mdi:arrow-left-circle-outline
+    - type: markdown
+      title: Full travel & learning
+      content: |-
+        {% set cover = 'cover.basement_precision_plex_wardrobe_slide' %}
+        **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
+
+        {% set e = 'sensor.precision_plex_wardrobe_travel_observer' %}
+        {% set p = state_attr(e,'position') %}
+        {% set delta = state_attr(e,'release_delta') %}
+        {% set hist = state_attr(e,'history') or [] %}
+        **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
+
+        | Direction | Model | Learned runs | Recent range |
+        |:--|--:|--:|--:|
+        {% for k in ['extend','retract'] -%}
+        {% set r = state_attr(e,k ~ '_runs') or [] -%}
+        | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
+        {% endfor %}
+        {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
+
+        **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
+
+        {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
+        {% for run in hist[-3:]|reverse %}
+        {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
+
+        {% endfor %}
+        Seeds use existing timer values. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
+    - type: markdown
+      title: LIN startup · Injector
+      content: |-
+        {% set sensor = 'sensor.basement_precision_plex_serial_connection_wardrobe_startup' -%}
+        {% set r = states(sensor).split() -%}
+        {% set f = states(sensor ~ '_issue').split() -%}
+        {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
+        {% if r|length == 17 -%}
+        **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
+        {% if r[16] == '1' %}
+
+        **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
+        {% endif %}
+
+        | Injector clock | Last request |
+        |:---|---:|
+        | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
+        | Start → first hold | {{ ms(r[3]) }} |
+        | First start → PID32 | {{ ms(r[4]) }} |
+        | Final start → PID32 | {{ ms(r[5]) }} |
+        | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
+        | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
+        | PID32 samples during hold | {{ r[14] }} |
+        | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
+        | Longest loop gap | {{ ms(r[13]) }} |
+
+        **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
+        {% if f|length == 17 %}
+
+        Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
+        {% endif %}
+        {% elif r == ['waiting'] -%}
+        Waiting for the first HA slide command since injector boot.
+        {% else -%}
+        Injector trace unavailable.
+        {% endif %}
+
+        Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
+    - type: markdown
+      title: HA renewal timing · Wardrobe
+      content: |-
+        {% set entity = 'sensor.precision_plex_wardrobe_ha_dispatch' -%}
+        {% set r = state_attr(entity, 'last_run') -%}
+        {% set f = state_attr(entity, 'last_issue') -%}
+        {% if states(entity) in ['unavailable','unknown'] %}
+        HA dispatch sensor unavailable.
+        {% elif not r %}
+        Waiting for the first HA command through the LIN injector.
+
+        Timing and injector lease are reported after the command ends.
+        {% else %}
+        **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
+
+        {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
+
+        | HA measurement | Peak | Into run |
+        |:--|--:|--:|
+        {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
+        {% if k not in ['can','age'] or r.mode == 'CAN' -%}
+        | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
+        {% endif -%}
+        {% endfor %}
+        **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+
+        {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+        {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
+        {% endif %}
+        {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
+        {% endif %}
+        {% if f and f.request_id != r.request_id %}
+        Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
+
+        Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
+        {% endif %}
+
+        HA measures calls sent. See injector diagnostics for receipt and release.
+        {% endif %}
+    - type: history-graph
+      title: Drive and LIN signals
+      hours_to_show: 1
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_drive
+        name: CAN drive
+      - entity: binary_sensor.basement_precision_plex_wardrobe_slide_in
+        name: LIN in
+      - entity: binary_sensor.basement_precision_plex_wardrobe_slide_out
+        name: LIN out
+  - type: grid
+    cards:
+    - type: heading
+      heading: Wardrobe diagnostics
+      icon: mdi:clipboard-pulse-outline
+    - type: custom:mushroom-template-card
+      entity: sensor.precision_plex_lin_receiver_wardrobe_can_faults
+      primary: "Wardrobe · 00:00:00:11:11:31"
+      secondary: "{{ states('sensor.precision_plex_lin_receiver_wardrobe_can_faults') }}"
+      icon: mdi:alert-circle-outline
+      color: >-
+        {% set faults = states(config.entity) %}
+        {{ 'secondary-text' if not has_value(config.entity) else 'var(--error-color, #c62828)' if 'Active' in faults
+            else 'primary' if faults == 'None' else 'var(--warning-color, #b36a16)' }}
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      title: Last complete fault read
+      content: |
+        {% set age=states('sensor.precision_plex_lin_receiver_wardrobe_can_record_age') %}
+        {% set records=states('sensor.precision_plex_lin_receiver_wardrobe_can_records') %}
+        {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
+        {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
+
+        {% if ':' in records %}
+        | DTC | Description | Cycles |
+        |:---|:---|---:|
+        {% for entry in records.split(', ') if ':' in entry -%}
+        {% set code, cycles = entry.split(':') -%}
+        | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
+        {% endfor %}
+        {% elif records == 'None' %}No stored codes at last read.{% endif %}
+
+        Cycles are controller power-cycle counters. The live status above can change before the next idle read.
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_records
+        name: Raw records
+        icon: mdi:clipboard-text-clock-outline
+      - entity: sensor.precision_plex_lin_receiver_wardrobe_can_record_age
+        name: Time since last complete read
+        icon: mdi:clock-outline
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Controller Health & Interlocks
+      subtitle: Controller readings and raw interlock codes
+      grid_options:
+        columns: full
+        rows: auto
       cards:
-      - type: heading
-        heading: Sofa diagnostics
-        icon: mdi:clipboard-pulse-outline
-      - type: custom:mushroom-template-card
-        entity: sensor.precision_plex_lin_receiver_sofa_can_faults
-        primary: "{{ states('sensor.precision_plex_lin_receiver_sofa_can_faults') }}"
-        secondary: "Sofa · 00:00:00:11:11:2C"
-        icon: mdi:alert-circle-outline
-        icon_color: "{{ 'red' if 'Active' in states('sensor.precision_plex_lin_receiver_sofa_can_faults') else 'teal' if is_state('sensor.precision_plex_lin_receiver_sofa_can_faults','None') else 'amber' }}"
-      - type: markdown
-        title: Last complete fault read
-        content: |
-          {% set age=states('sensor.precision_plex_lin_receiver_sofa_can_record_age') %}
-          {% set records=states('sensor.precision_plex_lin_receiver_sofa_can_records') %}
-          {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
-          {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
-
-          {% if ':' in records %}
-          | DTC | Description | Cycles |
-          |:---|:---|---:|
-          {% for entry in records.split(', ') if ':' in entry -%}
-          {% set code, cycles = entry.split(':') -%}
-          | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
-          {% endfor %}
-          {% elif records == 'None' %}No stored codes at last read.{% endif %}
-
-          Cycles are controller power-cycle counters. The live status above can change before the next idle read.
-      - type: entities
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_records
-          name: Raw records
-          icon: mdi:clipboard-text-clock-outline
-        - entity: sensor.precision_plex_lin_receiver_sofa_can_record_age
-          name: Time since last complete read
-          icon: mdi:clock-outline
-    - type: grid
-      cards:
-      - type: heading
-        heading: Wardrobe slide
-        icon: mdi:wardrobe-outline
-      - type: custom:mushroom-template-card
-        entity: sensor.precision_plex_lin_receiver_wardrobe_can_drive
-        primary: "{{ states('sensor.precision_plex_lin_receiver_wardrobe_can_drive') }} · Lippert 697096"
-        secondary: |-
-          {% set c = 'cover.basement_precision_plex_wardrobe_slide' %}
-          {% set req = state_attr(c,'active_ha_direction') %}
-          {% set pos = state_attr(c,'current_position') %}
-          HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
-          LIN in · {{ states('binary_sensor.basement_precision_plex_wardrobe_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_wardrobe_slide_out') }}
-          Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
-        multiline_secondary: true
-        icon: mdi:engine-outline
-        icon_color: "{{ 'teal' if is_state('sensor.precision_plex_lin_receiver_wardrobe_can_drive','Stopped') else 'blue' if states('sensor.precision_plex_lin_receiver_wardrobe_can_drive') in ['Extending','Retracting'] else 'amber' }}"
-        tap_action:
-          action: more-info
-      - type: entities
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_last_drive
-          name: Last observed drive interval
-          icon: mdi:timer-outline
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_voltage
-          name: Controller supply
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_address
-          name: CAN address
-          icon: mdi:lan
-      - type: entities
-        title: Motor permissions
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_output_latch
-          name: Output fault latch
-          icon: mdi:lock-alert-outline
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_forward_permitted
-          name: Forward permitted
-          icon: mdi:arrow-right-circle-outline
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_reverse_permitted
-          name: Reverse permitted
-          icon: mdi:arrow-left-circle-outline
-      - type: markdown
-        title: Full travel & learning
-        content: |-
-          {% set cover = 'cover.basement_precision_plex_wardrobe_slide' %}
-          **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
-
-          {% set e = 'sensor.precision_plex_wardrobe_travel_observer' %}
-          {% set p = state_attr(e,'position') %}
-          {% set delta = state_attr(e,'release_delta') %}
-          {% set hist = state_attr(e,'history') or [] %}
-          **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
-
-          | Direction | Model | Learned runs | Recent range |
-          |:--|--:|--:|--:|
-          {% for k in ['extend','retract'] -%}
-          {% set r = state_attr(e,k ~ '_runs') or [] -%}
-          | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
-          {% endfor %}
-          {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
-
-          **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
-
-          {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
-          {% for run in hist[-3:]|reverse %}
-          {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
-
-          {% endfor %}
-          Seeds use existing timer values. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
-      - type: markdown
-        title: LIN startup · Injector
-        content: |-
-          {% set sensor = 'sensor.basement_precision_plex_serial_connection_wardrobe_startup' -%}
-          {% set r = states(sensor).split() -%}
-          {% set f = states(sensor ~ '_issue').split() -%}
-          {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
-          {% if r|length == 17 -%}
-          **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
-          {% if r[16] == '1' %}
-
-          **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
-          {% endif %}
-
-          | Injector clock | Last request |
-          |:---|---:|
-          | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
-          | Start → first hold | {{ ms(r[3]) }} |
-          | First start → PID32 | {{ ms(r[4]) }} |
-          | Final start → PID32 | {{ ms(r[5]) }} |
-          | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
-          | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
-          | PID32 samples during hold | {{ r[14] }} |
-          | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
-          | Longest loop gap | {{ ms(r[13]) }} |
-
-          **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
-          {% if f|length == 17 %}
-
-          Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
-          {% endif %}
-          {% elif r == ['waiting'] -%}
-          Waiting for the first HA slide command since injector boot.
-          {% else -%}
-          Injector trace unavailable.
-          {% endif %}
-
-          Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
-      - type: markdown
-        title: HA renewal timing · Wardrobe
-        content: |-
-          {% set entity = 'sensor.precision_plex_wardrobe_ha_dispatch' -%}
-          {% set r = state_attr(entity, 'last_run') -%}
-          {% set f = state_attr(entity, 'last_issue') -%}
-          {% if states(entity) in ['unavailable','unknown'] %}
-          HA dispatch sensor unavailable.
-          {% elif not r %}
-          Waiting for the first HA command through the LIN injector.
-
-          Timing and injector lease are reported after the command ends.
-          {% else %}
-          **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
-
-          {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
-
-          | HA measurement | Peak | Into run |
-          |:--|--:|--:|
-          {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
-          {% if k not in ['can','age'] or r.mode == 'CAN' -%}
-          | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
-          {% endif -%}
-          {% endfor %}
-          **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
-
-          {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
-          {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
-          {% endif %}
-          {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
-          {% endif %}
-          {% if f and f.request_id != r.request_id %}
-          Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
-
-          Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
-          {% endif %}
-
-          HA measures calls sent. See injector diagnostics for receipt and release.
-          {% endif %}
-      - type: history-graph
-        title: Drive and LIN signals
-        hours_to_show: 1
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_drive
-          name: CAN drive
-        - entity: binary_sensor.basement_precision_plex_wardrobe_slide_in
-          name: LIN in
-        - entity: binary_sensor.basement_precision_plex_wardrobe_slide_out
-          name: LIN out
-      - type: markdown
-        content: |
-          **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
       - type: entities
         title: Controller health
         show_header_toggle: false
@@ -842,206 +1620,202 @@ views:
         - entity: sensor.precision_plex_lin_receiver_wardrobe_can_park_brake_behavior
           name: Parking brake · PID 260
           icon: mdi:car-brake-parking
-    - type: grid
+  - type: grid
+    cards:
+    - type: heading
+      heading: Bedroom movement
+      icon: mdi:bed-outline
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_last_drive
+        name: Last observed drive interval
+        icon: mdi:timer-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_voltage
+        name: Controller supply
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_address
+        name: CAN address
+        icon: mdi:lan
+    - type: entities
+      title: Motor permissions
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_output_latch
+        name: Output fault latch
+        icon: mdi:lock-alert-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_forward_permitted
+        name: Forward permitted
+        icon: mdi:arrow-right-circle-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_reverse_permitted
+        name: Reverse permitted
+        icon: mdi:arrow-left-circle-outline
+    - type: markdown
+      title: Full travel & learning
+      content: |-
+        {% set cover = 'cover.basement_precision_plex_bedroom_slide' %}
+        **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
+
+        {% set e = 'sensor.precision_plex_bedroom_travel_observer' %}
+        {% set p = state_attr(e,'position') %}
+        {% set delta = state_attr(e,'release_delta') %}
+        {% set hist = state_attr(e,'history') or [] %}
+        **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
+
+        | Direction | Model | Learned runs | Recent range |
+        |:--|--:|--:|--:|
+        {% for k in ['extend','retract'] -%}
+        {% set r = state_attr(e,k ~ '_runs') or [] -%}
+        | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
+        {% endfor %}
+        {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
+
+        **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
+
+        {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
+        {% for run in hist[-3:]|reverse %}
+        {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
+
+        {% endfor %}
+        Seeds use the two earlier CAN runs. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
+    - type: markdown
+      title: LIN startup · Injector
+      content: |-
+        {% set sensor = 'sensor.basement_precision_plex_serial_connection_bedroom_startup' -%}
+        {% set r = states(sensor).split() -%}
+        {% set f = states(sensor ~ '_issue').split() -%}
+        {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
+        {% if r|length == 17 -%}
+        **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
+        {% if r[16] == '1' %}
+
+        **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
+        {% endif %}
+
+        | Injector clock | Last request |
+        |:---|---:|
+        | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
+        | Start → first hold | {{ ms(r[3]) }} |
+        | First start → PID32 | {{ ms(r[4]) }} |
+        | Final start → PID32 | {{ ms(r[5]) }} |
+        | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
+        | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
+        | PID32 samples during hold | {{ r[14] }} |
+        | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
+        | Longest loop gap | {{ ms(r[13]) }} |
+
+        **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
+        {% if f|length == 17 %}
+
+        Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
+        {% endif %}
+        {% elif r == ['waiting'] -%}
+        Waiting for the first HA slide command since injector boot.
+        {% else -%}
+        Injector trace unavailable.
+        {% endif %}
+
+        Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
+    - type: markdown
+      title: HA renewal timing · Bedroom
+      content: |-
+        {% set entity = 'sensor.precision_plex_bedroom_ha_dispatch' -%}
+        {% set r = state_attr(entity, 'last_run') -%}
+        {% set f = state_attr(entity, 'last_issue') -%}
+        {% if states(entity) in ['unavailable','unknown'] %}
+        HA dispatch sensor unavailable.
+        {% elif not r %}
+        Waiting for the first HA command through the LIN injector.
+
+        Timing and injector lease are reported after the command ends.
+        {% else %}
+        **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
+
+        {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
+
+        | HA measurement | Peak | Into run |
+        |:--|--:|--:|
+        {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
+        {% if k not in ['can','age'] or r.mode == 'CAN' -%}
+        | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
+        {% endif -%}
+        {% endfor %}
+        **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+
+        {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+        {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
+        {% endif %}
+        {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
+        {% endif %}
+        {% if f and f.request_id != r.request_id %}
+        Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
+
+        Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
+        {% endif %}
+
+        HA measures calls sent. See injector diagnostics for receipt and release.
+        {% endif %}
+    - type: history-graph
+      title: Drive and LIN signals
+      hours_to_show: 1
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_drive
+        name: CAN drive
+      - entity: binary_sensor.basement_precision_plex_bed_slide_in
+        name: LIN in
+      - entity: binary_sensor.basement_precision_plex_bed_slide_out
+        name: LIN out
+  - type: grid
+    cards:
+    - type: heading
+      heading: Bedroom diagnostics
+      icon: mdi:clipboard-pulse-outline
+    - type: custom:mushroom-template-card
+      entity: sensor.precision_plex_lin_receiver_bedroom_can_faults
+      primary: "Bedroom · 00:00:00:11:11:F1"
+      secondary: "{{ states('sensor.precision_plex_lin_receiver_bedroom_can_faults') }}"
+      icon: mdi:alert-circle-outline
+      color: >-
+        {% set faults = states(config.entity) %}
+        {{ 'secondary-text' if not has_value(config.entity) else 'var(--error-color, #c62828)' if 'Active' in faults
+            else 'primary' if faults == 'None' else 'var(--warning-color, #b36a16)' }}
+      card_mod: *workbench_live_banner
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      title: Last complete fault read
+      content: |
+        {% set age=states('sensor.precision_plex_lin_receiver_bedroom_can_record_age') %}
+        {% set records=states('sensor.precision_plex_lin_receiver_bedroom_can_records') %}
+        {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
+        {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
+
+        {% if ':' in records %}
+        | DTC | Description | Cycles |
+        |:---|:---|---:|
+        {% for entry in records.split(', ') if ':' in entry -%}
+        {% set code, cycles = entry.split(':') -%}
+        | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
+        {% endfor %}
+        {% elif records == 'None' %}No stored codes at last read.{% endif %}
+
+        Cycles are controller power-cycle counters. The live status above can change before the next idle read.
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_records
+        name: Raw records
+        icon: mdi:clipboard-text-clock-outline
+      - entity: sensor.precision_plex_lin_receiver_bedroom_can_record_age
+        name: Time since last complete read
+        icon: mdi:clock-outline
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Controller Health & Interlocks
+      subtitle: Controller readings and raw interlock codes
+      grid_options:
+        columns: full
+        rows: auto
       cards:
-      - type: heading
-        heading: Wardrobe diagnostics
-        icon: mdi:clipboard-pulse-outline
-      - type: custom:mushroom-template-card
-        entity: sensor.precision_plex_lin_receiver_wardrobe_can_faults
-        primary: "{{ states('sensor.precision_plex_lin_receiver_wardrobe_can_faults') }}"
-        secondary: "Wardrobe · 00:00:00:11:11:31"
-        icon: mdi:alert-circle-outline
-        icon_color: "{{ 'red' if 'Active' in states('sensor.precision_plex_lin_receiver_wardrobe_can_faults') else 'teal' if is_state('sensor.precision_plex_lin_receiver_wardrobe_can_faults','None') else 'amber' }}"
-      - type: markdown
-        title: Last complete fault read
-        content: |
-          {% set age=states('sensor.precision_plex_lin_receiver_wardrobe_can_record_age') %}
-          {% set records=states('sensor.precision_plex_lin_receiver_wardrobe_can_records') %}
-          {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
-          {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
-
-          {% if ':' in records %}
-          | DTC | Description | Cycles |
-          |:---|:---|---:|
-          {% for entry in records.split(', ') if ':' in entry -%}
-          {% set code, cycles = entry.split(':') -%}
-          | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
-          {% endfor %}
-          {% elif records == 'None' %}No stored codes at last read.{% endif %}
-
-          Cycles are controller power-cycle counters. The live status above can change before the next idle read.
-      - type: entities
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_records
-          name: Raw records
-          icon: mdi:clipboard-text-clock-outline
-        - entity: sensor.precision_plex_lin_receiver_wardrobe_can_record_age
-          name: Time since last complete read
-          icon: mdi:clock-outline
-    - type: grid
-      cards:
-      - type: heading
-        heading: Bedroom slide
-        icon: mdi:bed-outline
-      - type: custom:mushroom-template-card
-        entity: sensor.precision_plex_lin_receiver_bedroom_can_drive
-        primary: "{{ states('sensor.precision_plex_lin_receiver_bedroom_can_drive') }} · Lippert 697096"
-        secondary: |-
-          {% set c = 'cover.basement_precision_plex_bedroom_slide' %}
-          {% set req = state_attr(c,'active_ha_direction') %}
-          {% set pos = state_attr(c,'current_position') %}
-          HA request · {{ req if req else 'Idle' if has_value(c) else 'Unavailable' }}
-          LIN in · {{ states('binary_sensor.basement_precision_plex_bed_slide_in') }}   /   out · {{ states('binary_sensor.basement_precision_plex_bed_slide_out') }}
-          Position estimate · {{ pos|string ~ '%' if pos is number else 'Unknown' }}
-        multiline_secondary: true
-        icon: mdi:engine-outline
-        icon_color: "{{ 'teal' if is_state('sensor.precision_plex_lin_receiver_bedroom_can_drive','Stopped') else 'blue' if states('sensor.precision_plex_lin_receiver_bedroom_can_drive') in ['Extending','Retracting'] else 'amber' }}"
-        tap_action:
-          action: more-info
-      - type: entities
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_last_drive
-          name: Last observed drive interval
-          icon: mdi:timer-outline
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_voltage
-          name: Controller supply
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_address
-          name: CAN address
-          icon: mdi:lan
-      - type: entities
-        title: Motor permissions
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_output_latch
-          name: Output fault latch
-          icon: mdi:lock-alert-outline
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_forward_permitted
-          name: Forward permitted
-          icon: mdi:arrow-right-circle-outline
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_reverse_permitted
-          name: Reverse permitted
-          icon: mdi:arrow-left-circle-outline
-      - type: markdown
-        title: Full travel & learning
-        content: |-
-          {% set cover = 'cover.basement_precision_plex_bedroom_slide' %}
-          **{{ 'CAN stop · supervised testing' if state_attr(cover,'full_travel_mode')=='can_drive' else 'CAN control not verified' }}** · {{ state_attr(cover,'last_full_travel') or 'No HA full run yet' }}
-
-          {% set e = 'sensor.precision_plex_bedroom_travel_observer' %}
-          {% set p = state_attr(e,'position') %}
-          {% set delta = state_attr(e,'release_delta') %}
-          {% set hist = state_attr(e,'history') or [] %}
-          **{{ states(e) }}** · {{ (p|string ~ '%') if p is number else 'No estimate' }} · {{ state_attr(e,'confidence') or 'Unknown' }}
-
-          | Direction | Model | Learned runs | Recent range |
-          |:--|--:|--:|--:|
-          {% for k in ['extend','retract'] -%}
-          {% set r = state_attr(e,k ~ '_runs') or [] -%}
-          | {{ k|title }} | {{ state_attr(e,k) or '—' }} s | {{ state_attr(e,k ~ '_count') or 0 }} | {{ (r|min|string ~ '–' ~ r|max|string ~ ' s') if r else '—' }} |
-          {% endfor %}
-          {% if state_attr(e,'direction') %}{{ state_attr(e,'direction')|title }} · {{ state_attr(e,'seconds') or 0 }} s this run · {{ state_attr(e,'cumulative') or 0 }} s same direction{% endif %}
-
-          **{{ state_attr(e,'reason') or 'Waiting' }}**{% if delta is number %} · LIN released {{ delta|abs }} s {{ 'before' if delta < 0 else 'after' }} CAN stop{% endif %}
-
-          {% if state_attr(e,'risks') %}CAN warning flags {{ state_attr(e,'risks') }} · Check diagnostics below.{% endif %}
-          {% for run in hist[-3:]|reverse %}
-          {{ as_local(as_datetime(run.at)).strftime('%b %d %H:%M:%S') }} · {{ run.direction }} {{ run.seconds }} s · {{ run.result }}{% if run.release_delta is number %} · LIN {{ '%+.2f'|format(run.release_delta) }} s{% endif %}
-
-          {% endfor %}
-          Seeds use the two earlier CAN runs. Only clean inferred full runs update the model. Partial moves stay timed. A CAN stop alone does not confirm position.
-      - type: markdown
-        title: LIN startup · Injector
-        content: |-
-          {% set sensor = 'sensor.basement_precision_plex_serial_connection_bedroom_startup' -%}
-          {% set r = states(sensor).split() -%}
-          {% set f = states(sensor ~ '_issue').split() -%}
-          {% macro ms(x) -%}{{ x ~ ' ms' if x|int(-1) >= 0 else '—' }}{%- endmacro -%}
-          {% if r|length == 17 -%}
-          **{{ r[1] }} · {{ 'No timely PID32' if r[2]=='no_motion' else r[2]|replace('_',' ') }}** · Attempt #{{ r[0] }}
-          {% if r[16] == '1' %}
-
-          **Startup timed out.** {{ 'PID32 appeared during release.' if r[10] == '1' else 'No timely PMM output confirmation.' }}
-          {% endif %}
-
-          | Injector clock | Last request |
-          |:---|---:|
-          | Start uptime | {{ ms(r[15]) if r[7] != '0' else '—' }} |
-          | Start → first hold | {{ ms(r[3]) }} |
-          | First start → PID32 | {{ ms(r[4]) }} |
-          | Final start → PID32 | {{ ms(r[5]) }} |
-          | Margin to 350 ms | {{ r[6] ~ ' ms' if r[6] != '-999999' else '—' }} |
-          | Starts / holds sent | {{ r[7] }} / {{ r[8] }} |
-          | PID32 samples during hold | {{ r[14] }} |
-          | Busy slots / bad frames | {{ r[11] }} / {{ r[12] }} |
-          | Longest loop gap | {{ ms(r[13]) }} |
-
-          **{{ r[9] }} startup timeout{{ '' if r[9] == '1' else 's' }} since boot**
-          {% if f|length == 17 %}
-
-          Last issue · #{{ f[0] }} {{ f[1] }} · {{ 'No timely PID32' if f[2]=='no_motion' else f[2]|replace('_',' ') }} · {{ f[7] }} start{{ '' if f[7]=='1' else 's' }} / {{ f[8] }} hold{{ '' if f[8]=='1' else 's' }} · {{ 'PID32 during release' if f[10]=='1' else 'No PID32 confirmation' if f[4]=='-1' else 'PID32 in ' ~ ms(f[4]) }}
-          {% endif %}
-          {% elif r == ['waiting'] -%}
-          Waiting for the first HA slide command since injector boot.
-          {% else -%}
-          Injector trace unavailable.
-          {% endif %}
-
-          Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
-      - type: markdown
-        title: HA renewal timing · Bedroom
-        content: |-
-          {% set entity = 'sensor.precision_plex_bedroom_ha_dispatch' -%}
-          {% set r = state_attr(entity, 'last_run') -%}
-          {% set f = state_attr(entity, 'last_issue') -%}
-          {% if states(entity) in ['unavailable','unknown'] %}
-          HA dispatch sensor unavailable.
-          {% elif not r %}
-          Waiting for the first HA command through the LIN injector.
-
-          Timing and injector lease are reported after the command ends.
-          {% else %}
-          **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
-
-          {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
-
-          | HA measurement | Peak | Into run |
-          |:--|--:|--:|
-          {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
-          {% if k not in ['can','age'] or r.mode == 'CAN' -%}
-          | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
-          {% endif -%}
-          {% endfor %}
-          **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
-
-          {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
-          {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
-          {% endif %}
-          {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
-          {% endif %}
-          {% if f and f.request_id != r.request_id %}
-          Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
-
-          Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
-          {% endif %}
-
-          HA measures calls sent. See injector diagnostics for receipt and release.
-          {% endif %}
-      - type: history-graph
-        title: Drive and LIN signals
-        hours_to_show: 1
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_drive
-          name: CAN drive
-        - entity: binary_sensor.basement_precision_plex_bed_slide_in
-          name: LIN in
-        - entity: binary_sensor.basement_precision_plex_bed_slide_out
-          name: LIN out
-      - type: markdown
-        content: |
-          **Stopped** means the controller has stopped driving the motors. It cannot confirm either travel limit. Position is estimated from time.
       - type: entities
         title: Controller health
         show_header_toggle: false
@@ -1077,41 +1851,1088 @@ views:
         - entity: sensor.precision_plex_lin_receiver_bedroom_can_park_brake_behavior
           name: Parking brake · PID 260
           icon: mdi:car-brake-parking
+- title: Research
+  path: research
+  icon: mdi:flask-outline
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  theme: MooterHome Coach Layout
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Live Transport
+      icon: mdi:transit-connection-variant
     - type: grid
-      cards:
-      - type: heading
-        heading: Bedroom diagnostics
-        icon: mdi:clipboard-pulse-outline
+      columns: 2
+      square: false
+      grid_options: &research_banner_grid
+        columns: full
+        rows: auto
+      visibility:
+      - condition: screen
+        media_query: "(min-width: 900px)"
+      cards: &research_banner_cards
       - type: custom:mushroom-template-card
-        entity: sensor.precision_plex_lin_receiver_bedroom_can_faults
-        primary: "{{ states('sensor.precision_plex_lin_receiver_bedroom_can_faults') }}"
-        secondary: "Bedroom · 00:00:00:11:11:F1"
-        icon: mdi:alert-circle-outline
-        icon_color: "{{ 'red' if 'Active' in states('sensor.precision_plex_lin_receiver_bedroom_can_faults') else 'teal' if is_state('sensor.precision_plex_lin_receiver_bedroom_can_faults','None') else 'amber' }}"
+        entity: sensor.basement_precision_plex_telemetry_transport
+        primary: PMM · COM1 receiver
+        secondary: |-
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set f = states('sensor.precision_plex_lin_reciever_valid_lin_frames_per_5_seconds') %}
+          {% set online = is_number(f) %}
+          {% set selected = state_attr(t,'lin_bridge_id') == 'pmm-lin-rx' %}
+          {% set fresh = state_attr(t,'lin_event_snapshot_active') and state_attr(t,'lin_bus_active') and state_attr(t,'lin_telemetry_active') %}
+          {% set ok = online and f|float(0) > 0 and selected and fresh and is_state(t,'lin') %}
+          {{ 'Telemetry active' if ok else 'Receiver offline' if not online else 'No valid frames' if f|float(0)==0 else 'Not selected' if not selected else 'Telemetry stale' }}{% if online %}{{ '\n' }}{{ f|int(0) }} frames / 5 s{% endif %}
+        icon: mdi:access-point
+        color: |-
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set f = states('sensor.precision_plex_lin_reciever_valid_lin_frames_per_5_seconds') %}
+          {% set online = is_number(f) %}
+          {% set selected = state_attr(t,'lin_bridge_id') == 'pmm-lin-rx' %}
+          {% set fresh = state_attr(t,'lin_event_snapshot_active') and state_attr(t,'lin_bus_active') and state_attr(t,'lin_telemetry_active') %}
+          {% set ok = online and f|float(0) > 0 and selected and fresh and is_state(t,'lin') %}
+          {{ 'primary' if ok else 'secondary-text' if not has_value(t) or (online and not selected) else 'var(--warning-color, #b36a16)' }}
+        tap_action:
+          action: more-info
+        multiline_secondary: true
+        card_mod: *workbench_live_banner
+        grid_options:
+          columns: 12
+          rows: auto
+      - type: custom:mushroom-template-card
+        entity: sensor.basement_precision_plex_telemetry_transport
+        primary: Wireless TP · Injector
+        secondary: |-
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set configured = state_attr(t,'lin_injector_id') %}
+          {% set fresh = state_attr(t,'lin_injector_fresh') %}
+          {% set traffic = state_attr(t,'lin_injector_bus_active') %}
+          {% set ok = state_attr(t,'lin_injector_actions_ready') %}
+          {{ 'Commands ready' if ok else 'Not configured' if not configured else 'No heartbeat' if not fresh else 'No LIN traffic' if not traffic else 'Check command paths' }}{% if fresh %}{{ '\n' }}Heartbeat active{% endif %}
+        icon: mdi:access-point-network
+        color: |-
+          {% set t = 'sensor.basement_precision_plex_telemetry_transport' %}
+          {% set configured = state_attr(t,'lin_injector_id') %}
+          {% set fresh = state_attr(t,'lin_injector_fresh') %}
+          {% set traffic = state_attr(t,'lin_injector_bus_active') %}
+          {% set ok = state_attr(t,'lin_injector_actions_ready') %}
+          {{ 'primary' if ok else 'secondary-text' if not configured or not has_value(t) else 'var(--warning-color, #b36a16)' }}
+        tap_action:
+          action: more-info
+        multiline_secondary: true
+        card_mod: *workbench_live_banner
+        grid_options:
+          columns: 12
+          rows: auto
+    - type: vertical-stack
+      grid_options: *research_banner_grid
+      visibility:
+      - condition: screen
+        media_query: "not all and (min-width: 900px)"
+      cards: *research_banner_cards
+  - type: grid
+    cards:
+    - type: heading
+      heading: Traffic Capture
+      icon: mdi:record-rec
+    - type: entities
+      title: Passive Flight Recorder
+      show_header_toggle: false
+      entities:
+      - entity: button.basement_precision_plex_serial_connection_lin_flight_recorder_10s
+        name: Start 10-Second Flight Recorder
+      state_color: true
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      content: |
+        Open [ESPHome Builder](/5c53de3b_esphome) and view the bridge logs before starting the recorder.
+
+        In [Developer Tools → Events](/config/tools/event), listen for `esphome.precision_plex_pmm_snapshot` for COM1 telemetry or `esphome.precision_plex_lin_snapshot` for injector diagnostics. Use a full snapshot to see frame counts.
+      grid_options:
+        columns: full
+        rows: auto
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Capture Setup & Notes
+      subtitle: Bridge logs and Mac listener
+      grid_options:
+        columns: full
+        rows: auto
+      cards:
       - type: markdown
-        title: Last complete fault read
+        title: Optional HVAC capture
         content: |
-          {% set age=states('sensor.precision_plex_lin_receiver_bedroom_can_record_age') %}
-          {% set records=states('sensor.precision_plex_lin_receiver_bedroom_can_records') %}
-          {% set labels={"1": "Fault storage failure", "2": "Controller failure", "5": "Low battery voltage", "6": "High battery voltage", "1197": "Fuse 1 open", "1198": "Fuse 2 open", "1417": "Motor 1 output circuit", "1428": "Motor 2 output circuit", "1587": "Soft stops not configured", "1286": "Parking brake switch", "1074": "Hall supply short to ground", "1370": "Hall sensor 1 signal", "1374": "Hall sensor 2 signal", "1419": "Motor 1 output short", "1420": "Motor 1 overcurrent", "1430": "Motor 2 output short", "1431": "Motor 2 overcurrent", "1588": "Battery dropout", "1671": "Operating voltage dropout"} %}
-          {% if is_number(age) %}Read {{ age|int }} seconds ago{% if age|int > 360 %} · **Stale**{% endif %}{% else %}Awaiting controller data{% endif %}
+          HVAC tracing is off on the production ESPs. The Status tab reports reset reasons and heap without tracing.
 
-          {% if ':' in records %}
-          | DTC | Description | Cycles |
-          |:---|:---|---:|
-          {% for entry in records.split(', ') if ':' in entry -%}
-          {% set code, cycles = entry.split(':') -%}
-          | {{code}} | {{labels.get(code,'Unmapped code')}}{{ ' **Active**' if '*' in cycles else '' }} | {{cycles|replace('*','')}} |
-          {% endfor %}
-          {% elif records == 'None' %}No stored codes at last read.{% endif %}
+          [Capture instructions](https://github.com/jfmoots/esphome_precision_plex_lin/blob/main/docs/workbench.md#optional-hvac-trace) · [Front fan test results](https://github.com/jfmoots/esphome_precision_plex_lin/blob/main/docs/protocol/PID1F_COMMANDS.md#front-fan-low-on-the-wireless-slot)
+        grid_options:
+          columns: full
+          rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Bluetooth Light Feedback
+      icon: mdi:bluetooth
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: switch.lin_workbench_awning_light_ble
+        name: Awning Light via Pi BLE
+      - entity: switch.lin_workbench_awning_light_bridge_ble
+        name: Awning Light via Bridge BLE · Pi fallback
+      state_color: true
+      grid_options:
+        columns: full
+        rows: auto
+    - type: markdown
+      content: |
+        Both switches show the light state confirmed by LIN. Wait for the light
+        state to update before trying the other switch. The bridge switch uses
+        the Pi only when the bridge confirms it sent no toggle.
+      grid_options:
+        columns: full
+        rows: auto
+    - type: custom:mooterhome-power-diagnostics-card
+      title: Bluetooth Pairing & Multi-User Tests
+      subtitle: Pilot results, timing and troubleshooting
+      grid_options:
+        columns: full
+        rows: auto
+      cards:
+      - type: markdown
+        title: Awning light BLE pilot
+        content: |
+          **Bridge reboot test.** The saved Wireless TP bond and the flash GATT
+          cache survived the update and reboot. When the bridge came online,
+          Home Assistant re-enabled passive scanning and advertisement reuse.
+          The first bridge command used the saved bond and cached services.
+          LIN confirmed the light on in **1.21 s** and BLE disconnected at **1.54 s**.
 
-          Cycles are controller power-cycle counters. The live status above can change before the next idle read.
-      - type: entities
-        show_header_toggle: false
-        entities:
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_records
-          name: Raw records
-          icon: mdi:clipboard-text-clock-outline
-        - entity: sensor.precision_plex_lin_receiver_bedroom_can_record_age
-          name: Time since last complete read
-          icon: mdi:clock-outline
+          **Pi fallback.** HA tries the Pi only after the bridge explicitly reports
+          `not_sent`, meaning it queued no toggle. The simulated pre-write
+          refusal returned `not_sent`, and LIN confirmed the Pi switched the light
+          off. For the simulated unknown outcome, HA waited for LIN confirmation.
+          The Pi opened no connection and the light stayed off.
+
+          The pilot covers the awning light. HVAC validation is deferred.
+
+          [Bridge BLE connection and pairing status](/config/devices/device/826b1a4cb9ab7bdeff7948e5b8b8b1e7)
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        title: Awning light command timing
+        content: |
+          | Path | Median to LIN `0x32` confirmation | Confirmation range | Median to BLE disconnect |
+          |---|---:|---:|---:|
+          | Native LIN | **161 ms** | 129–228 ms | — |
+          | Bridge BLE with recent-advertisement reuse | 1.91 s | 1.42–2.21 s | 2.14 s |
+          | Pi BLE | 3.27 s | 2.28–4.30 s | 5.75 s |
+
+          Four confirmed changes per path. The LIN run used the regular Home
+          Assistant light control and measured from the start of its light action
+          to the LIN state update. It recorded **157, 228, 129 and 165 ms**.
+          The earlier BLE run measured from each connection attempt on the Pi or
+          command start on the bridge. Both BLE paths stayed disconnected during
+          the LIN run. Native LIN remains the default for the regular control.
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>Pairing and repair</strong></summary>
+
+          The legacy Android app reads the Wireless TP's pairing status and
+          compares it with Android's local bond. It starts bonding during
+          **Pair with Mobile**, handles stale bonds on either side, and reads
+          the authenticated coach model string to load the matching profile.
+
+          HA uses the same coach pairing window and creates the bond through
+          BlueZ. It reuses an existing reported bond. After a new bond, HA
+          marks the Wireless TP trusted and disconnects. Keep this pairing
+          flow. For repair, consider better diagnostics that distinguish a
+          closed pairing window from a bond mismatch, and scope the temporary
+          BlueZ agent's approval callbacks to the selected device.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>Bluetooth telemetry without a connection</strong></summary>
+
+          | Packet | What we know |
+          |---|---|
+          | A | Verified in the 34M5's saved Mac scan and HA discovery output. Both captured 20-byte payloads passed the Android checksum check. The app uses A for batteries, tank levels and coach status, including slide interlock inputs. |
+          | B | Verified in HA's active scan with the Wireless TP BLE connection closed. D0 `0x10` showed the LP water heater on. Connected `02BB` notifications match 12 mapped LIN `0x32` bits, including all eight direction bits. Those direction bits still need a movement test over advertisements. |
+          | C | Verified in HA's active scan with the Wireless TP BLE connection closed. Its fan byte matched front PID37 B6 during Low, High and Auto transitions. Android decodes HVAC zone and status in bytes 11–17 and per-load current in bytes 1–9 (zero-based, excluding the packet marker). Which loads the 34M5 populates is still open. |
+
+          On December 17, HA's built-in adapter received three checksum-valid
+          Packet B records and eight Packet C records in about 34 seconds.
+          Packet C showed 68 °F room temperature and a 68 °F setpoint in both
+          zones, matching LIN. Precision Plex stayed on LIN and its BLE
+          connection stayed off. Active scanning can request scan responses
+          without taking the Wireless TP's BLE connection slot. This allows HA
+          to receive B and C while leaving that slot available to the phone.
+
+          **Post-trip passive scan.** Strictly passive reception of B and C is
+          still open. Try the ESP32 in the LIN bridge as a passive scanner for
+          Wireless TP advertisements while HA's BLE
+          connection to the Wireless TP is closed. Keep repeated observations
+          with timestamps and raw payloads, and validate Packet B and C
+          checksums. Compare LIN capture continuity with scanning off and on.
+
+          - **Packet B direction bits.** Compare advertised Packet B with LIN
+            `0x32` during slide and awning operation and after release.
+          - **Tank heater relay.** Capture a verified relay-on and relay-off
+            transition on LIN `0x32` D0 `0x40`. Check the same mask in advertised
+            Packet B if available. Also compare connected `02BB` against LIN
+            across both relay states to verify the connected bitmap.
+          - **Packet C.** Compare rear advertised fan status with PID37 through a running Auto speed change.
+
+          **Other Packet B output states.** These use the same zero-based
+          payload offsets as LIN `0x32`.
+
+          | Output | Mask | Evidence |
+          |---|---|---|
+          | Awning light | D0 `0x01` | Verified by the older BLE-only HA integration |
+          | LP water heater | D0 `0x10` | Verified by the older BLE-only HA integration |
+          | Water pump | D0 `0x80` | Verified by the older BLE-only HA integration |
+          | Generator running | D6 `0x40` | Saved connected BLE captures show the bit set at start and cleared at stop |
+          | Tank heater relay | D0 `0x40` | Candidate from Android's output decoder and the 34M5 profile's output `0x0600`. Needs an active-relay capture. |
+
+          The 34M5 profile hides the tank heater in the app. LIN D0 `0x40`
+          reports the relay output. The touchscreen's **Enabled** setting is
+          separate.
+
+          **Slides and awning.** The Android slide screen uses Packet A for
+          voltage, ignition and parking-brake warnings. The awning screen can
+          use Packet B for the optional power toggle, which the 34M5 profile
+          hides. The movement buttons reflect the local press-and-hold state.
+          The older BLE-only HA integration verified the direction masks
+          below from connected Packet B notifications. They use the same
+          zero-based data byte offsets as LIN `0x32`.
+
+          | Output | Retract | Extend |
+          |---|---|---|
+          | Patio awning | D1 `0x02` | D1 `0x04` |
+          | Sofa slide | D1 `0x80` | D2 `0x01` |
+          | Wardrobe slide | D2 `0x02` | D2 `0x04` |
+          | Bedroom slide | D2 `0x08` | D2 `0x10` |
+
+          These bits report active direction outputs. Physical position and
+          end-of-travel require separate feedback.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>Multi-User mode and short-lived BLE writes</strong></summary>
+
+          On supported legacy modules, Multi-User mode connects for commands,
+          disconnects afterward, and resumes scanning for state in Bluetooth
+          advertisements. That frees the connection for another phone. The app
+          can receive HVAC Packet C in advertisements and switches to a
+          permanent connection when it detects a newer module.
+
+          **Precision Plex v5.5.24.** The shared BLE writer reuses an existing
+          session or opens a command-only connection when fresh LIN feedback
+          can confirm the result. The command-only path skips the monitor's
+          initial 250 ms settling wait and telemetry subscriptions. It sends
+          the complete sequence with write acknowledgments and waits for
+          disconnection before another BLE command can start. Subscribed BLE
+          remains available for feedback when LIN is unavailable.
+
+          Held slide and awning commands keep the connection through release.
+          A Stop request prevents another hold write after a reconnect. The
+          existing movement release bytes and LIN bridge behavior are preserved.
+          The awning light sends the toggle before the idle frame, with the
+          existing 250 ms gap between those writes.
+
+          **Live awning light test, December 17, 2026.** The v5.5.24 candidate
+          started each command with BLE disconnected. Both commands used the
+          shared command-only writer. PID32 confirmed the light on and back off,
+          and both BLE sessions closed. Times are from the start of each command.
+
+          | Command | BLE session ready | PID32 confirmed | Command returned after disconnect |
+          |---|---:|---:|---:|
+          | On, first after HA Core restart | 5.29 s | 5.62 s | 8.32 s |
+          | Off, second disconnected start | 1.38 s | 1.59 s | 6.43 s |
+
+          The first command took **4.02 s longer** to reach PID32 confirmation,
+          about **3.5 times** the second command. It took **3.91 s longer** to
+          get the BLE session ready. These are two observations from one test.
+          The light ended off and the LIN bridge firmware stayed in place.
+          All 36 local tests passed, including held-motion and fallback coverage.
+
+          The earlier two-trial comparison for each path measured a 2.73 s
+          average to PID32 confirmation with the subscribed writer and 1.43 s
+          with the command-only writer, using the same 250 ms inter-write gap.
+
+          **HVAC validation.** Measure time to the control characteristic,
+          write acknowledgment, disconnect, and PID37 confirmation. Check that
+          the phone can connect afterward and that HA still falls back to
+          subscribed Bluetooth when LIN is unavailable.
+
+          [Precision Plex v5.5.24 release](https://github.com/jfmoots/Precision_Plex/releases/tag/v5.5.24)
+
+          Use HA's active scan for connection-free Packet B and C feedback.
+          The LIN bridge passive scan is a separate experiment.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>Recover HA active Bluetooth scanning</strong></summary>
+
+          Use this when HA's built-in adapter falls back to passive scanning
+          and BlueZ returns `Operation already in progress`. On December 17,
+          reloading the Bluetooth integration and its automatic adapter reset
+          still left active scanning stuck.
+
+          1. Confirm Precision Plex is on LIN with its Wireless TP BLE
+             connection off.
+          2. In HA's **Terminal & SSH** add-on, open the web terminal and
+             request a restart of the host Bluetooth service over D-Bus.
+
+             ```sh
+             dbus-send --system --print-reply \
+               --dest=org.freedesktop.systemd1 \
+               /org/freedesktop/systemd1 \
+               org.freedesktop.systemd1.Manager.RestartUnit \
+               string:bluetooth.service string:replace
+             ```
+
+          3. A systemd job path confirms the request was queued. Check the
+             host logs for **Started Bluetooth service** and a new
+             `bluetoothd` process.
+          4. Reload HA's Bluetooth integration for the built-in adapter.
+             Verify that active scanning starts and look for valid B and C
+             records from the Wireless TP. Confirm Precision Plex remains
+             on LIN with BLE disconnected. Restore temporary debug logging
+             after the capture.
+
+          This recovered active scanning on the first attempt after the daemon
+          restart and cleared the power-cycle repair. HA and the LIN bridge
+          stayed up throughout.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: HVAC Command Tests
+      icon: mdi:fan
+    - type: custom:mooterhome-power-diagnostics-card
+      title: HVAC Test Results
+      subtitle: Mode changes, setpoints and touchscreen handoff
+      grid_options:
+        columns: full
+        rows: auto
+      cards:
+      - type: markdown
+        title: Front Next Mode through the Pi · Dec 19
+        content: |
+          Furnace → Auto Heat → Cool → Off worked through the Pi. Each row
+          was a separate front-only Next Mode request followed by a
+          10-second observation with no further HVAC writes.
+
+          | Front transition | Wireless TP `0x76` payload | Time to `0x37` mode confirmation |
+          |---|---|---|
+          | Furnace `12` → Auto Heat `10` | `01 01 42 40 00 00 00 00` | **200 ms** |
+          | Auto Heat `10` → Cool `20` | `01 01 42 41 00 00 00 00` | **290 ms** |
+          | Cool `20` → Off `00` | `01 01 49 42 00 00 00 00` | **739 ms** |
+
+          The rear stayed Off throughout all three steps and both zones
+          finished Off at 73 °F. PID1F stayed idle at `3F 00`, and no
+          rear-addressed `0x76` appeared.
+
+          **Separate Heat and Cool setpoints.** Georgetown 5.2.194 keeps
+          a separate Heat and Cool setpoint for each zone. During the
+          front Auto Heat → Cool step, the Next Mode payload carried the
+          outgoing Heat target of 66 °F (`0x42`). The first Cool
+          `0x37` frame still reported 66 °F. **179 ms** later it reported
+          the remembered Cool target of 73 °F (`0x49`). Retention across
+          a full power loss remains unverified.
+
+          Bridge **v0.6.11-rc3** streamed the three PIDs to the Mac without
+          rebooting or dropping trace entries. Times use the bridge's frame
+          timestamps. The earlier unexpected changes in both zones remain
+          unexplained. The Mac capture is saved as
+          `Bridge LIN Reset Trace.UqjyP8`.
+
+          **Dec 19 front Furnace at 68 °F from HA.** A front setpoint write
+          at sequence `47` set 68 °F while the unit was Off. Front Next Mode
+          writes `48` and `49` then advanced Off → Heat Pump → Furnace.
+          The Heat target was still 66 °F on entering Furnace. A final
+          front setpoint write at sequence `4A` applied **68 °F** in
+          Furnace, confirmed by HA and `0x37`. The rear stayed Off at
+          73 °F, `0x1F` stayed idle, and rc3 stayed up with zero trace drops.
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        title: Rear Next Mode through the Pi · Dec 19
+        content: |
+          Off → Heat Pump → Cool → Off worked through the Pi as three
+          separate rear-only Next Mode requests. Each step had a
+          10-second observation window before any further HVAC write.
+
+          | Rear transition | Wireless TP `0x76` payload | Time to `0x37` mode confirmation |
+          |---|---|---|
+          | Off `01` → Heat Pump `11` | `02 01 49 43 00 00 00 00` | **739 ms** |
+          | Heat Pump `11` → Cool `21` | `02 01 42 45 00 00 00 00` | **1.188 s** |
+          | Cool `21` → Off `01` | `02 01 49 46 00 00 00 00` | **469 ms** |
+
+          The rear entered Heat Pump at 74 °F. A separate rear setpoint
+          write at sequence `44` set it to 66 °F before the Cool step.
+          The first Cool `0x37` frame reported its remembered 73 °F.
+          Both zones finished Off at 73 °F, and the front stayed Off
+          throughout the rear tests.
+
+          After the rear entered Heat Pump, `0x1F` changed from idle to
+          `3E 95`, then `3E 99`. It stayed idle at `3F 00` during the
+          Cool and Off steps. Bridge **v0.6.11-rc3** streamed all three
+          PIDs to the Mac without rebooting or dropping trace entries.
+          Times use the bridge's frame timestamps. The Mac capture is
+          saved as `Bridge LIN Reset Trace.UqjyP8`.
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        title: Pending rear Off → Cool with a settling pause
+        content: |
+          **On hold.** The rear cycle worked as separate Pi commands.
+          This test will check **Off → Heat Pump → Cool** over one Pi
+          BLE connection, with the front Off throughout.
+
+          1. Start the Mac capture and verify both zones are Off, 120 V AC
+             is present, and `0x37` is fresh. Record the cached `0x76`.
+          2. Send one rear Next Mode. Wait for `0x37` to confirm rear Heat
+             Pump, then allow about **3 seconds** for the status to settle.
+             Stop if the front leaves Off, the rear leaves Heat Pump, or
+             LIN feedback goes stale.
+          3. On that same Pi connection, send one more rear Next Mode.
+             Verify Cool and its recalled setpoint on `0x37`, then disconnect.
+             Watch both zones for another 10 seconds without further writes.
+          4. Compare `0x76`, `0x1F`, and both zones' `0x37` frames. Use
+             the Pi BLE logs to verify one connection and two writes. Check
+             the rc3 uptime and drop count, then stop the Mac listener.
+
+          The installed HA integration currently waits **600 ms** after
+          each confirmed mode change. The paced test was deferred.
+          Loading the planned temporary HA test would require one Core
+          restart. Confirm that restart before loading it.
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        title: Setpoint and touchscreen handoff
+        content: |
+          | Test | Observed result |
+          |---|---|
+          | Rear 65 °F over bonded HA Bluetooth | Sequence `00` left the setpoint at 72 °F. A subsequent write with `01` applied 65 °F. |
+          | Bluetooth → touchscreen → Bluetooth | Sequence `11` applied 73 °F. A local edit to 72 °F held while the Wireless TP repeated `11`. Fresh sequence `12` applied 73 °F again. |
+          | Direct LIN on `0x76` | The bridge applied 73 °F while it controlled the slot. In the silence test, 73 °F held through about four seconds of unanswered polls. PID37 returned to 72 °F several seconds after neutral responses resumed. The test left the cause of the reversion open. |
+          | Rear fan trial on `0x5E` | The one-shot `3E 95` appeared on the wire while the rear A/C cooled on Auto. PID37 and the touchscreen's actual fan line stayed Low. |
+          | Dec 17 front setpoint over bonded HA Bluetooth | One write at sequence `13` changed front 72 → 73 °F. PID37 and HA confirmed front 73 °F and rear 72 °F. Bluetooth disconnected after the write. |
+          | Dec 17 front touchscreen handoff | HA followed the touchscreen from 73 → 71 → 72 °F over LIN with Bluetooth disconnected. The rear stayed at 72 °F. |
+
+          PID37 is the confirmation that a setpoint applied. A Bluetooth write
+          acknowledgment confirms delivery to the Wireless TP.
+
+          **Dec 18 Apple Home front setpoint repeat.** The Wireless TP was
+          already repeating the cached Next Mode on `0x76` with payload
+          `01 01 44 6A 00 00 00 00`. It did not advance the mode. The Apple
+          Home write replaced it with the setpoint-only payload
+          `01 00 43 6B 00 00 00 00`. PID37 reported 67 °F **1.008 s** later,
+          with front mode `11` (Heat Pump) throughout. PID1F stayed idle
+          at `3F 00`, and the rear stayed Off at 73 °F. HA confirmed the
+          front was restored to 68 °F in Heat Pump.
+
+          The earlier Apple Home test reached 67 °F in Cool. Its mode
+          change remains unexplained because that run had no raw command
+          capture.
+
+          **BLE reconnect and cached Next Mode.** Reconnecting alone did
+          not advance the front mode in the Apple Home repeat. The cached
+          Next Mode with sequence `6A` persisted until the new setpoint
+          with sequence `6B`. In the rear handoff capture, the local 72 °F
+          setting also held after BLE connected while the old sequence
+          `11` kept repeating. The rear changed only after sequence `12`.
+
+          **Dec 18 bridge reconnect with Next Mode cached.** One front
+          Next Mode write at sequence `6D` advanced Heat Pump `11` to
+          Furnace `12`. The bridge then authenticated and disconnected
+          without a control write. All 111 recorded `0x76` responses
+          carried `01 01 44 6D 00 00 00 00` through the reconnect.
+          No neutral frame or sequence change appeared, and `0x37` stayed
+          at Furnace and 68 °F throughout. The front was restored to Heat
+          Pump at 68 °F after the capture. The earlier switch to Cool
+          remains unexplained.
+
+          **Pi and bridge connection paths.** The Pi uses its existing
+          BlueZ bond and resolves or reuses GATT services. For the earlier
+          Apple Home request, the command-only path's sole HVAC write was
+          the front setpoint. HA recorded no mode argument or rear command.
+          The bridge diagnostic uses its own bond and GATT cache, then
+          disconnects after authentication before reaching the control
+          write. The earlier switch to Cool remains unresolved.
+
+          **Dec 18 Pi reconnect without a control write.** The timed
+          capture covered the BlueZ link opening and closing in one
+          window. All 111 `0x76` frames carried the cached front Next Mode
+          payload `01 01 44 71 00 00 00 00`. No neutral frame or sequence
+          change appeared. The link closed before `ServicesResolved`
+          became true. PID1F traffic continued, and PID37 held front Heat
+          Pump at 68 °F and rear Off at 73 °F. The earlier switch to Cool
+          remains unexplained.
+
+          **Watch in the next capture.** The cargo updates its stored
+          sequence before it validates the zone. A neutral zone-zero
+          `0x76` response with a different sequence could make a returning
+          cached Next Mode eligible again. Around BLE connect and the
+          write, look for cached Next Mode, then neutral with a different
+          sequence, then the original cached Next Mode. Compare that order
+          with `0x37` mode and `0x1F` activity. The saved reconnect
+          captures have yet to show that sequence.
+
+          **Rear Auto fan request.** Georgetown 5.2.194 cargo handler `0x4708`
+          uses the room temperature, setpoint and configured temperature
+          difference threshold to select Low or High. Its Low and High request
+          routines can queue `3E 91` and `3E 95` on the touchscreen's `0x1F` slot.
+          In the 65 °F Bluetooth capture, `0x1F` sent `3E 95` at +2.079 s,
+          `0x9C` first showed `E3` at +3.217 s, and `0x37` first reported High
+          at +6.265 s. Times are relative to capture start. Which board
+          publishes `0x9C` is still open.
+
+          **Rear manual Low and High capture.** With the front left on Auto,
+          `0x9C` showed `3E E1` for rear Low and `3E E3` for rear High.
+          In the repeat High test, the touchscreen sent `3E 95` on `0x1F`
+          before `E3` appeared. The raw `E3` timestamp led the live
+          `0x37` report of actual High by about 2.7 s. The live report
+          arrived after the raw capture window ended.
+
+          **Front Auto fan request.** Cargo handler `0x4705` uses the same
+          temperature-difference threshold as the rear. Its Low and High
+          routines can queue `3E 81` and `3E 85` on `0x1F`.
+
+          In the earlier front Low test with HVAC mode Off, `0xDD` showed
+          `D1` while front `0x37` B6 still read `10`. B6 later became `11`
+          when Low was running.
+
+          **Front Low → High raw capture, December 17.** At Cool 72 °F, the
+          touchscreen sent `3E 85` on `0x1F`. The `0xDD` cycle went from
+          `D1 / D4 / D6` on Low to `D3 / D4 / D6` on High. In the second
+          raw window, the first captured `D3` was at +62 ms and the first
+          front `0x37` with High running (B6 `37`) was at +1842 ms. That is
+          a **1.78 s observed lead**. The gap between recording windows leaves
+          the exact onset of `D3` open. Rear `0x9C` kept cycling through
+          `E0 / E4 / E6` with rear Auto satisfied. The `0xDD` publisher is
+          still unknown.
+
+          **Live Auto → Low tests, December 17.** Both transitions were
+          captured in HA using the v0.6.10 bridge's live LIN snapshots without
+          the flight recorder. The timing uses the bridge's frame timestamps.
+
+          | Zone | Auxiliary change | Lead over `0x37` reporting Low running |
+          |---|---|---:|
+          | Front | `0xDD` → `D1` | **1.871 s** |
+          | Rear | `0x9C` → `E1` | **2.869 s** |
+
+          In both zones, `0x37` B6 first showed `0x10` when Low was selected.
+          The auxiliary value changed next. B6 then showed `0x11` when Low
+          was running.
+
+          **Front fan selection and Packet C verified, December 17.** At
+          Cool 72 °F, advertised front Packet C matched LIN PID37 B6 through
+          the touchscreen sweep. Both BLE connections stayed closed.
+
+          | Front selection | LIN B6 and Packet C fan byte | Running status |
+          |---|---|---|
+          | Low | `10 → 11` | Fan off, then Low after 7.0 s on LIN |
+          | High | `31 → 37` | Low held, then High after 8.3 s on LIN |
+          | Auto | `47 → 40` | High held, then fan off after 5.2 s on LIN |
+
+          The high nibble changed with the selected setting first. The low
+          nibble changed when the actual fan speed caught up. The final
+          touchscreen reading of Auto selected and fan Off matched `40`.
+          Use the high nibble for HA fan selection and the low nibble for
+          running status. Packet C byte 14 excludes the leading `43` (C)
+          marker. In the full manufacturer data it is zero-based byte 15.
+
+          **Front Bluetooth Next Mode, December 17.** Each of five BLE writes
+          advanced the front mode by one step and disconnected afterward.
+          PID37 B4 showed Cool `20` → Off `00` → Heat Pump `11` → Furnace
+          `12` → Auto Heat `10` → Cool `20`. The touchscreen confirmed Auto Heat. The front setpoint
+          settled at 68 °F in the heat modes and came back to 72 °F in Cool.
+          The rear stayed in Cool at 72 °F throughout.
+
+          **Rear Bluetooth Next Mode, December 17.** Three BLE writes
+          advanced PID37 B4 from Cool `21` → Off `01` → Heat Pump `11` →
+          Cool `21`. Each write disconnected afterward. The rear reported
+          68 °F in Heat Pump and returned to 72 °F in Cool. The front stayed
+          in Cool at 72 °F throughout.
+
+          **Bluetooth Next Fan, December 17.** Front and rear each cycled
+          Auto `4` → Low `1` → High `3` → Auto `4` on the high nibble
+          of PID37 B6. The other zone's selection held at every step, and
+          the touchscreen stayed in sync. Each BLE write disconnected.
+          Both zones returned to Cool 72 °F with B6 `40`.
+
+          <details>
+          <summary><strong>Georgetown cargo Auto Heat findings</strong></summary>
+
+          Front Auto Heat requests the heat pump first. Once the module
+          reports it enabled, the cargo can add Furnace while leaving
+          the pump request in place. It calls for Furnace when the room
+          is at least the configured gap below setpoint or when the
+          backup timer expires. The stored defaults are **5 °F** and
+          **5 minutes**. The timer starts with the heat-pump request.
+          A timer setting of zero disables time-based backup.
+
+          With an outdoor lockout sensor configured, a reading **below
+          45 °F** makes the front mode selector skip Heat Pump from Off
+          and skip Auto Heat after Furnace. The matching two-zone
+          configuration blocks initialize the sensor address to zero.
+          Whether the installed coach uses that lockout is still open.
+
+          The 120 V flag contributes to the pump status shown by the
+          cargo, including Enabled, On, and Shed. The furnace branch
+          has no immediate changeover triggered by AC loss. If the
+          module still reports the pump enabled, the temperature-gap
+          or timer rule can still apply. The trace leaves battery-only
+          pump feedback and Auto Heat behavior open.
+
+          </details>
+
+          <details>
+          <summary><strong>Pending HVAC power and command tests</strong></summary>
+
+          1. **Validate the power input.** Compare shore, generator after
+             transfer, and battery only. See [Coach → Coach Power](/lin-workbench/coach-telemetry).
+             Log PIDEC 120 V AC Present beside both zones' PID37
+             selected mode (B4), phase (B5), fan (B6), and restart delay
+             (B9). If available, capture the advertised Packet C HVAC
+             lockout flag and compressor delay too. Check which signals
+             distinguish missing AC, load shedding, and compressor wait.
+          2. **Map commands with and without AC.** Compare Cool and Heat
+             Pump on both zones. Record whether the touchscreen and BLE
+             can select each mode separately from whether the equipment
+             runs. On battery, map front Next Mode through every confirmed
+             PID37 step needed to reach Furnace from Off with the
+             touchscreen and BLE. The traced mode selector can skip Heat
+             Pump under the configured outdoor-temperature lockout. It does
+             not check the 120 V flag in that branch. Record whether the
+             battery-only cycle skips or passes through Heat Pump, whether
+             Furnace is reachable, and whether it actually starts. Check
+             rear Heat behavior and whether Off remains reachable.
+          3. **Check front Auto Heat.** Record the actual configured gap
+             and timer and whether the outdoor lockout sensor is active.
+             On battery, check whether Auto Heat is selectable, whether
+             the module still reports the pump enabled, and whether the
+             furnace starts. With AC present, confirm the temperature-gap
+             and timer branches separately and record the reported pump
+             and furnace status.
+          4. **Check HA command behavior after the gate is implemented.**
+             With live PID37, both entities should stay available.
+             Verify that a blocked request gives a specific reason before
+             opening BLE. Test missing and unknown power separately.
+             Confirm that reachable commands still work, that a blocked
+             mode-plus-setpoint request leaves the previous target alone,
+             and that power restoration does not replay a rejected command.
+             Verify each accepted step against PID37 and restore the
+             starting mode and target after the test.
+          5. **Check Apple Home.** With both thermostats bridged, verify
+             that blocked Cool and rear Heat requests return to the
+             PID37-confirmed state, and that front Heat reaches Furnace
+             on battery if the BLE cycle permits it. Verify that HA gives
+             the detailed reason and check what Apple Home and Siri show.
+             Confirm normal controls recover when AC is restored.
+
+          </details>
+
+          **Climate entity validation**
+
+          - **Setpoint.** BLE writes are verified on both zones. PID37 and HA
+            tracked the front BLE change and subsequent touchscreen edits.
+          - **Mode.** Full BLE Next Mode cycles are verified on both zones
+            using PID37 B4. Verify that a direct HA mode selection stops at
+            the requested mode. See the cargo findings and the pending
+            power tests for Auto Heat and battery-only Furnace.
+          - **Fan.** BLE Next Fan cycles are verified in Cool on both zones
+            using PID37 B6. The Android app and Georgetown profile map the
+            two-speed fan to Off → Low → High → Off in HVAC Off and disable
+            manual fan selection during heat. A touchscreen capture verified
+            front Low with HVAC Off. Verify the Off cycle over BLE and direct
+            selection through the HA climate entities. The rear Packet C
+            comparison during an Auto running-speed change remains open.
+          - **Bluetooth and Apple Home.** Use HA's existing Bluetooth adapter
+            and bond for the first HVAC tests. Time the short-lived writes and
+            confirm their results on PID37. Then check that both Apple Home
+            controls track touchscreen edits and send commands to the right zone.
+
+          For direct LIN, longer-term behavior with the Wireless TP response
+          absent is still open.
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>Model profile differences</strong></summary>
+
+          The legacy Android archive has 706 XML profiles, 324 of which
+          explicitly enable wireless HVAC. Profiles vary in zone count, fan
+          speeds, available heat sources, dynamic heat-pump reporting and
+          whether a setpoint change applies to all zones. The legacy
+          thermostat screens use the same packet builder.
+
+          The 34M5 profile hides HVAC controls in the wireless app. The rear
+          setpoint test confirmed that this coach accepts the legacy Bluetooth
+          command with the PMM still configured as a 34M5.
+
+          [Precision Circuits legacy Android archive](https://precisioncircuits.com/app/android.zip)
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+  - type: grid
+    cards:
+    - type: heading
+      heading: Protocol References
+      icon: mdi:code-braces
+    - type: custom:mooterhome-power-diagnostics-card
+      title: LIN Protocol References
+      subtitle: Packet layouts and confirmed mappings
+      grid_options:
+        columns: full
+        rows: auto
+      cards:
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>Protocol Status</strong></summary>
+
+          | PID | Status | Purpose |
+          |---|---|---|
+          | `1F` | Auto fan requests traced in cargo | Touchscreen command channel, including Low and High requests for both zones |
+          | `32` | Key bits mapped | Output and movement bitmap |
+          | `37` | Mostly decoded | Two-zone HVAC status |
+          | `5E` | Native LIN commands active | Two-byte Wireless TP response used for supported outputs and motion |
+          | `76` | Rear setpoint verified on coach | Wireless TP HVAC command path for both zones. Carries zone, operation, value and sequence. |
+          | `9C` | Rear Low and High verified. Publisher open. | Rear HVAC fan and cooling activity. `E1` tracks Low and `E3` tracks High. In the repeat High test, `E3` preceded `0x37` reporting actual High by about 2.7 s. |
+          | `BA` | Main page decoded | Battery, tanks, propane, generator state/runtime |
+          | `DD` | Front Low and High verified. Publisher open. | Likely front counterpart to `9C`. `D1` tracks Low and `D3` tracks High. The first captured `D3` preceded front `0x37` reporting High by 1.78 s. |
+          | `EC` | Two flags mapped | 120 V AC present and ignition flags |
+
+          **Open validation:** confirm that PIDBA generator runtime increments
+          correctly across a whole-hour rollover.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          Payload bytes are numbered `D0` onward after the PID. Hex examples
+          show data bytes only unless labeled as a full frame. The PID and
+          checksum are outside the payload. Bit masks are shown in hex.
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PID1F Payload Reference</strong></summary>
+
+          Two-byte touchscreen command and status slot.
+
+          | Payload | Command or observation |
+          |---|---|
+          | `3F 00` | Idle or release after a held command |
+          | `00 00` / `04 00` / `06 00` / `07 00` | Awning light / water heater / tank heater relay / water pump toggle |
+          | `09 00` / `0A 00` → `49 00` / `4A 00` | Patio awning retract / extend, from initial request to active form |
+          | `0F 00` / `10 00` → `4F 00` / `50 00` | Sofa slide retract / extend |
+          | `11 00` / `12 00` → `51 00` / `52 00` | Wardrobe slide retract / extend |
+          | `13 00` / `14 00` → `53 00` / `54 00` | Bedroom slide retract / extend |
+          | `3E 81` / `3E 85` | Front Low / High request, traced in cargo. High also captured on LIN. |
+          | `3E 91` / `3E 95` | Rear Low / High request, traced in cargo and captured on LIN |
+          | `81 01`, `81 02`, `81 03`, `90 00`–`93 00` | Observed during touchscreen boot or reconnect. Individual meanings are open. |
+
+          PID32 confirms whether an output or motion changed. Other HVAC commands and
+          the touchscreen's generator command variants still need validation.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PID32 Payload Reference</strong></summary>
+
+          Eight data bytes. Set bits report active outputs and movement.
+          Connected Bluetooth Packet B (`02BB`) matches the eight direction
+          masks in D1 and D2, the awning light, LP water heater and water pump
+          in D0, and generator running in D6. Packet B D0 `0x40` is still a
+          candidate for the tank heater relay on the 34M5.
+
+          | Byte | Mask | Meaning |
+          |---|---|---|
+          | D0 | `01`, `10`, `40`, `80` | Awning light, water heater, tank heater relay, water pump |
+          | D1 | `02`, `04`, `80` | Patio awning retract, patio awning extend, sofa slide retract |
+          | D2 | `01`, `02`, `04`, `08`, `10` | Sofa slide extend, wardrobe slide retract, wardrobe slide extend, bedroom slide retract, bedroom slide extend |
+          | D6 | `40` | Generator running |
+          | D3–D5, D7 | — | Unmapped |
+
+          Other bits in the listed bytes are open. D0 bit `40` reports the tank
+          heater relay. The touchscreen's Enabled setting is separate.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PID37 Payload Reference</strong></summary>
+
+          Eight data bytes. The bridge's B4–B10 labels count from the start
+          of the captured frame, so B4 is payload byte D1.
+
+          | Byte | Meaning |
+          |---|---|
+          | D0 | Zone `01` front or `02` rear |
+          | D1 / B4 | Selected HVAC mode. Front `00` Off, `20` Cool, `11` Heat Pump, `12` Furnace, `10` Auto Heat. Rear `01` Off, `21` Cool, `11` Heat Pump. |
+          | D2 / B5 | Request or phase. `00` idle or no request, `01` heat-pump context, `10` cooling context. In furnace mode `54` is call or ignition and `04` is active heat. `50` also appears in satisfied or waiting contexts. |
+          | D3 / B6 | Selected fan mode in the high nibble and running status in the low nibble. The front Low, High and Auto sweep matched advertised Packet C, including the delay between selection and actual speed. |
+          | D4 / B7 | Room temperature in °F |
+          | D5 / B8 | Reported setpoint in °F |
+          | D6 / B9 | Compressor restart delay in seconds |
+          | D7 / B10 | `06` observed. Meaning open. |
+
+          Example `02 21 10 47 47 41 00 06` reports the rear zone cooling on
+          High, with room temperature 71 °F and target 65 °F.
+
+          The Georgetown cargo's front-zone packing routine (`0x3CDD`) puts
+          selected fan mode in the upper four bits and fan status in the lower
+          four. The Android app interprets its Bluetooth Packet C fan byte the
+          same way. The front sweep verified B6 against advertised Packet C byte
+          14, zero-based after stripping the leading `43` (C) marker. This is
+          byte 15 in the full manufacturer data.
+
+          | Nibble | Packet C codes and matching LIN observations |
+          |---|---|
+          | High · selected fan mode | Front captures support `0` Off, `1` Low, `3` High and `4` Auto. Rear Auto also stayed at `4` through the speed change. The app defines `2` Medium. |
+          | Low · fan status | `0` no fan status message, `1` Low running, `7` High running. The app also has Enabled and Shed codes for each speed. |
+
+          This explains `41` as Auto and Low running, and `47` as Auto and
+          High running. In the front Cool sweep, Low went `10 → 11`, High
+          went `31 → 37`, and Auto went `47 → 40`. For example, `31`
+          means High selected while the fan still runs on Low.
+          The current decoder also labels `51` Heat Pump Low and `57` Heat
+          Pump High candidate. Use B4 and B5 for heat mode and phase. Furnace
+          blower feedback remains open.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PID5E Payload Reference</strong></summary>
+
+          | Payload | Command |
+          |---|---|
+          | `00 00` | Awning light toggle |
+          | `04 00` | Water heater toggle |
+          | `06 00` | Tank heater relay toggle |
+          | `07 00` | Water pump toggle |
+          | `49 00` / `4A 00` | Patio awning retract / extend |
+          | `4F 00` / `50 00` | Sofa slide retract / extend |
+          | `51 00` / `52 00` | Wardrobe slide retract / extend |
+          | `53 00` / `54 00` | Bedroom slide retract / extend |
+          | `3E 02` | Generator Manual Start |
+          | `3E 03` | Generator Manual Stop |
+          | `3E 0A` | Generator AutoStart |
+          | `3E 0B` | Generator AutoStop |
+
+          **34M5 tank heater.** Sending `06 00` on `0x5E` toggles the relay.
+          The touchscreen owns the **Enabled** setting and can override the
+          relay on its next poll. PID `0x32` reports relay state. The Georgetown
+          5.2.194 cargo trace found no Wireless TP write path for **Enabled**.
+
+          **34M5 generator and AGS.** HA can send Manual Start, Manual Stop,
+          AutoStart and AutoStop using the `0x5E` commands above. The touchscreen
+          owns AGS setup, including quiet hours, battery start voltage, run time
+          and maximum run time. The Georgetown 5.2.194 cargo trace found local
+          setup handlers for these settings and no LIN/UART1 receive handler
+          that writes them. Accumulated generator hours are separate telemetry.
+          Which setup pages are accessible on this coach still needs an on-screen check.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PID76 Payload Reference</strong></summary>
+
+          The PMM polls protected PID `0x76` (frame ID `0x36`). The Wireless
+          TP sends eight data bytes followed by the enhanced checksum.
+          Observed HVAC payloads are
+          `[zone, operation, value, sequence, 00, 00, 00, 00]`.
+
+          The legacy app sends a 16-byte Bluetooth write starting with
+          `55 1D 12 0B`. Zero-based bytes 8–11 hold the same four fields.
+          Byte 15 makes the packet sum zero modulo 256.
+
+          | Operation | App behavior |
+          |---|---|
+          | `00` | Set the target in °F. |
+          | `01` | Press Heat / Cool once, carrying the displayed target. |
+          | `02` | Press Fan once, carrying the displayed target. |
+
+          Zone `01` is front and `02` is rear. Mode and fan advance the
+          coach's current selection by one step and carry the current setpoint.
+          The app starts one shared 8-bit sequence at zero and increments it
+          for each packet it builds across both zones and all three operations.
+
+          **Direct Furnace selection.** The Android app and the Georgetown
+          `0x756D` receive handler revealed no direct Furnace command over
+          BLE. PID37 B4 `12` reports the selected Furnace mode. Using `12`
+          in the BLE operation field selects the Next Fan branch. The cargo
+          has a direct Furnace setter for the local touchscreen. The traced
+          BLE path reaches mode selection through Next Mode.
+
+          **Captured rear 73 °F, sequence `12`**
+
+          - Bluetooth: `55 1D 12 0B 00 00 00 00 02 00 49 12 00 00 00 14`
+          - LIN: `00 55 76 02 00 49 12 00 00 00 00 2C`
+
+          Neutral zone-zero responses were present before any Bluetooth HVAC
+          test. In the handoff capture, the Wireless TP kept repeating its
+          cached command through the touchscreen edit. A zone-zero Bluetooth
+          write cleared the active command while periodic responses continued.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PID9C Payload Reference</strong></summary>
+
+          Two-byte rear HVAC payload. D0 was `3E` in the saved captures.
+          D1 cycles through three positions about every 2.4 seconds.
+
+          | Cycle position | D1 values observed |
+          |---|---|
+          | Fan activity | `E0` idle, `E1` Low (verified), `E3` High (verified) |
+          | Cooling context | `E4` before the cooling phase, `E5` during cooling in the rear Auto sweep |
+          | Third position | `E6`, meaning open |
+
+          In the traced rear High transition, `E3` followed the `0x1F` request
+          and preceded the running-state change on `0x37`. The publisher and
+          whether the slot commands or echoes HVAC demand are still open.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PIDBA Payload Reference</strong></summary>
+
+          Eight data bytes on the main coach telemetry page.
+
+          | Byte | Meaning |
+          |---|---|
+          | D0 high nibble | Generator state. `0` idle/off, `1` running, `4` manual start, `5` manual stop, `6` auto start, `7` auto stop. |
+          | D0 low nibble | Runtime tenths of an hour |
+          | D1–D3 | Whole generator hours, little-endian packed decimal (BCD) |
+          | D4 | House battery voltage, raw byte divided by 16 |
+          | D5 high / low nibble | Propane / fresh tank |
+          | D6 high / low nibble | Black tank / grey tank |
+          | D7 | Meaning open. Often `FF` in recent captures. |
+
+          Tank codes `0 / 2 / 4 / 6` map to 0 / 33 / 67 / 100%. Propane codes
+          `0 / 1 / 3 / 5 / 6` map to 0 / 25 / 50 / 75 / 100%.
+
+          Example `14 25 01 00 D0 30 00 FF` reports a running generator at
+          125.4 h and a 13.0 V house battery. The separate `80` page has an
+          open layout. Whole-hour rollover still needs validation.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PIDDD Payload Reference</strong></summary>
+
+          Two-byte payload and likely front-zone counterpart to PID9C.
+          Payload byte D0 was `3E`. In the Cool 72 °F test, payload byte D1
+          cycled through a fan-related value, then `D4` and `D6`.
+
+          | Front setting | Verified fan-related value | Raw example |
+          |---|---|---|
+          | Low | `D1` | `00 55 DD 3E D1 12` |
+          | High | `D3` | `00 55 DD 3E D3 10` |
+
+          The first captured `D3` appeared 1.78 s before front `0x37` B6
+          reported `37` (High selected and running). Front B6 still read
+          `31` (High selected, Low running) near the start of that window.
+
+          The front HVAC module is a plausible publisher. The timing is
+          consistent with reporting an accepted fan request or requested speed.
+          A PMM-published or relayed value could produce the same capture.
+          The publisher, whether the slot carries a request or an acknowledgment,
+          and the meanings of `D4` and `D6` remain open.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto
+      - type: markdown
+        content: |
+          <details>
+          <summary><strong>PIDEC Payload Reference</strong></summary>
+
+          Four data bytes. The decoder reads two flags in D2.
+
+          | Byte | Mask | Meaning |
+          |---|---|---|
+          | D2 / B5 | `01` | Ignition on |
+          | D2 / B5 | `04` | 120 V AC Present |
+          | D0, D1, D3 | — | Unmapped |
+
+          Example `00 80 04 00` shows 120 V AC present and ignition off.
+          The remaining D2 bits are open.
+
+          </details>
+        grid_options:
+          columns: full
+          rows: auto

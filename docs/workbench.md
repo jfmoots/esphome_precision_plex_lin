@@ -8,9 +8,12 @@ The full example includes Slides. For an existing dashboard, replace the existin
 
 ## Dashboard example
 
-[lin_workbench.yaml](../dashboards/lin_workbench.yaml) is an optional Home Assistant dashboard with Status, Coach, HVAC, Outputs, Research, and Slides views. Replace its reference-installation entity IDs with the actual entities in the target installation.
+[lin_workbench.yaml](../dashboards/lin_workbench.yaml) is a snapshot of the live MooterHome Precision Plex Workbench. Its views are Status, Coach, HVAC, Outputs, Slides and Research. The standalone Slides example is an alternative for existing dashboards. Skip it when installing the full dashboard.
 
-The live reference Workbench has additional notes, climate cards, source-health diagnostics, and experiments that are not all included in this example. Installing the example does not install those local helpers or research firmware.
+1. Install Mushroom and card-mod in Home Assistant.
+2. Copy the six JavaScript files in [dashboards/www](../dashboards/www) into `/config/www/`. Register each file once as a JavaScript module in Dashboard Resources using `/local/<filename>.js`. Check for existing copies first because the files also register cards used by other MooterHome dashboards.
+3. Copy the [MooterHome Coach Layout theme](../dashboards/themes/mooterhome-coach-layout.yaml) into the HA themes directory and load it through the frontend theme configuration.
+4. Copy the dashboard YAML into `/config/dashboards/` and register it as a YAML dashboard. Adapt the entity IDs, MAC labels, local navigation paths and the bridge device link under Research to your installation. Verify all control targets before use. The dashboard does not install HA entities, helpers or research firmware.
 
 The integration owns decoded telemetry entities. High-frequency packet counters and raw data may be available in **Download diagnostics** rather than ordinary entity attributes. Inspect the current integration's entities before adapting cards.
 
