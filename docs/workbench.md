@@ -53,3 +53,15 @@ A negative release offset can indicate an early manual stop. The startup cards d
 ## HA event loop
 
 The Status and Slides views use `sensor.precision_plex_ha_loop_stalls` from [Precision Plex v5.5.37 or later](https://github.com/jfmoots/Precision_Plex/blob/v5.5.37/docs/loop-monitor.md). The Slides view shows recent incidents and nearby activity. CPU and block I/O describe the HA process, including startup. Timing overlap does not identify a cause by itself.
+
+## ESP32 reset and memory
+
+Add the [ESP health package](../esphome/examples/esp-health.yaml) to each ESP32 once under its existing `packages` map. For a local package use `plex_health: !include esp-health.yaml`. For a Git package, use the same repository URL with a commit containing the package and `files: [esphome/examples/esp-health.yaml]`. The component version and the diagnostics package can be pinned independently.
+
+The Status card finds the receiver by the sofa CAN drive entity and the injector by its sofa startup entity. Adjust those two anchors for your installation. ESPHome reports the last CPU reset cause and IDF code, uptime and internal byte-addressable heap. The boot sample is taken when the diagnostic variable is constructed, before component setup. Current free memory, minimum since reset and largest contiguous free block are measured in bytes every 30 seconds and displayed in KiB. A software reset is expected after OTA. The boot sample is not total physical RAM. Historical minimums can be substantially below current free memory.
+
+### Optional HVAC trace
+
+For a supervised capture only, use a component revision containing `PLEX_HVAC_TRACE` and add [hvac-trace.yaml](../esphome/examples/hvac-trace.yaml) as a package. Keep INFO logging enabled. This build option records changes to PID76, PID1F and PID37 zones 1 and 2, with a 16-entry queue, drop count and 30-second baseline. It sends no HVAC commands. Log volume can affect timing. Remove the overlay and rebuild for normal use. Without the flag the trace buffer and logging code are excluded.
+
+[The capture utility](../tools/capture_bridge_trace.py) requires aioesphomeapi and an unencrypted ESPHome API endpoint. Run `python3 tools/capture_bridge_trace.py HOST trace.log` and interrupt to stop. For encrypted nodes use ESPHome Builder logs with existing encryption. Do not disable encryption.

@@ -1,0 +1,4 @@
+# Optional debug overlay for component revisions with PLEX_HVAC_TRACE support.
+esphome:
+  build_flags:
+    - -DPLEX_HVAC_TRACE

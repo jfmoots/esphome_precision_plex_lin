@@ -14,10 +14,20 @@
 #include "command_intent.h"
 #include "hold_trace.h"
 
+#ifdef PLEX_HVAC_TRACE
+#include "hvac_trace.h"
+#endif
+
 namespace precision_plex {
 
 class Analyzer {
+#ifdef PLEX_HVAC_TRACE
+  HvacTrace hvac_trace_;
+#endif
  public:
+#ifdef PLEX_HVAC_TRACE
+  HvacTrace &hvac_trace() { return hvac_trace_; }
+#endif
   void release_wireless_tp_mute() {
     release_wireless_tp_mute_("manual/bootstrap release");
   }
@@ -1338,6 +1348,9 @@ class Analyzer {
     CoachState &state = coach_state();
     const std::string raw = raw_string(f);
     state.observe_valid_frame(f.pid, raw);
+#ifdef PLEX_HVAC_TRACE
+    hvac_trace_.observe(f, millis());
+#endif
     record_flight_frame_(f);
     if (f.pid == 0x1F) state.pid1f_last_command = raw;
     else if (f.pid == 0x5E) state.pid5e_last_frame = raw;

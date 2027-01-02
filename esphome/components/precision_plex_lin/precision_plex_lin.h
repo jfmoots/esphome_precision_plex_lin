@@ -26,6 +26,17 @@ class PrecisionPlexLinComponent : public Component {
   void loop() override {
     if (uart_parent_ != nullptr) ::precision_plex::global_analyzer().process(uart_parent_);
     const uint32_t now = millis();
+#ifdef PLEX_HVAC_TRACE
+    auto &trace = ::precision_plex::global_analyzer().hvac_trace();
+    trace.drain();
+    static uint32_t last_report = 0;
+    if (now - last_report >= 30000U) {
+      last_report = now;
+      ESP_LOGI("LIN_DIAG", "uptime_ms=%lu trace_dropped=%lu",
+               (unsigned long)now, (unsigned long)trace.dropped());
+      trace.report_baseline();
+    }
+#endif
     auto &s = ::precision_plex::coach_state();
     const auto &output_result = ::precision_plex::global_analyzer().output_command_result();
     const auto &generator_result = ::precision_plex::global_analyzer().generator_command_result();

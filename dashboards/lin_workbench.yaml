@@ -71,6 +71,21 @@ views:
           integration Download diagnostics rather than ordinary entity attributes.
 
       - type: markdown
+        title: ESP32 reset and memory
+        content: |-
+          {% set rx = device_entities(device_id('sensor.precision_plex_lin_receiver_sofa_can_drive')) -%}
+          {% set tx = device_entities(device_id('sensor.basement_precision_plex_serial_connection_sofa_startup')) -%}
+          {% macro value(ids, field) -%}
+            {% set e = ids | select('search', '(^sensor[.]|_)plex_' ~ field ~ '$') | first | default('') -%}
+            {% if not e or not has_value(e) %}—{% elif field == 'reset_reason' %}{{ states(e) }}{% elif field == 'uptime' %}{% set t = states(e) | int(0) %}{{ t // 86400 }}d {{ '%02d:%02d:%02d' | format(t // 3600 % 24,t // 60 % 60,t % 60) }}{% else %}{{ (states(e) | float(0) / 1024) | round(1) }}{% endif -%}
+          {% endmacro -%}
+          | ESP32 | Receiver | Injector |
+          |:--|--:|--:|
+          {% for key,label in [('reset_reason','Last reset'),('uptime','Uptime'),('heap_boot_free','Free at boot'),('heap_free','Free now'),('heap_minimum_free','Lowest free'),('heap_largest_block','Largest free block')] -%}
+          | {{ label }} | {{ value(rx,key) }} | {{ value(tx,key) }} |
+          {% endfor %}
+          Internal heap in KiB · refreshed every 30 s. Lowest free resets on reboot. A dash means the reading is unavailable.
+      - type: markdown
         title: HA event loop
         content: |-
           {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}

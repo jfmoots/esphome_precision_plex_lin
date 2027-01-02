@@ -40,6 +40,6 @@ See the [protocol index](protocol/README.md) for field mappings and code-label l
 | Work | Status at review |
 | --- | --- |
 | [codex/lin-reset-trace](https://github.com/jfmoots/esphome_precision_plex_lin/tree/codex/lin-reset-trace) at [fdbb1e8](https://github.com/jfmoots/esphome_precision_plex_lin/commit/fdbb1e853af8bf54a5651c8518392a3a109a4b88) | Workbench rc3 live-trace captures; not a published release |
-| [PR #7: PID5E front fan Low test](https://github.com/jfmoots/esphome_precision_plex_lin/pull/7) | Open research proposal; PR reports stub-header syntax checking, no ESPHome toolchain compile or coach run |
+| [PR #7: PID5E front fan Low test](https://github.com/jfmoots/esphome_precision_plex_lin/pull/7) | [Coach test](protocol/PID1F_COMMANDS.md#front-fan-low-on-the-wireless-slot) found no visible response. Experimental injection omitted. |
 
 A recorded successful window, proposed test, firmware capability, and published feature are separate claims. The pending PR and rc3 branch are not enabled by the v0.6.10 examples.

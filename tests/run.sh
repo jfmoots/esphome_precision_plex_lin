@@ -19,3 +19,5 @@ clang++ -std=c++17 -Wno-format-security -Itests -Iesphome/components/precision_p
 "$bin"
 clang++ -std=c++17 -Wno-format-security -Itests -Iesphome/components/precision_plex_lin tests/can_test.cpp -o "$bin"
 "$bin"
+clang++ -std=c++17 -DPLEX_HVAC_TRACE -Wno-format-security -Itests -Iesphome/components/precision_plex_lin tests/trace.cpp -o "$bin"
+"$bin"

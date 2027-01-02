@@ -1,0 +1,72 @@
+# Add once per node. All heap measurements use internal, byte-addressable RAM.
+esphome:
+  includes:
+    - <esp_system.h>
+    - <esp_heap_caps.h>
+globals:
+  - id: plex_boot_heap
+    type: uint32_t
+    restore_value: no
+    initial_value: 'heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)'
+text_sensor:
+  - platform: template
+    name: Plex Reset Reason
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: |-
+      const auto reason = esp_reset_reason();
+      const char *label = "Other";
+      switch (reason) {
+        case ESP_RST_UNKNOWN: label = "Unknown"; break;
+        case ESP_RST_POWERON: label = "Power on"; break;
+        case ESP_RST_EXT: label = "External reset"; break;
+        case ESP_RST_SW: label = "Software"; break;
+        case ESP_RST_PANIC: label = "Panic"; break;
+        case ESP_RST_INT_WDT: label = "Interrupt watchdog"; break;
+        case ESP_RST_TASK_WDT: label = "Task watchdog"; break;
+        case ESP_RST_WDT: label = "Watchdog"; break;
+        case ESP_RST_DEEPSLEEP: label = "Deep sleep"; break;
+        case ESP_RST_BROWNOUT: label = "Brownout"; break;
+        case ESP_RST_SDIO: label = "SDIO"; break;
+        case ESP_RST_USB: label = "USB"; break;
+        case ESP_RST_JTAG: label = "JTAG"; break;
+        case ESP_RST_EFUSE: label = "eFuse"; break;
+        case ESP_RST_PWR_GLITCH: label = "Power glitch"; break;
+        case ESP_RST_CPU_LOCKUP: label = "CPU lockup"; break;
+        default: break;
+      }
+      return {std::string(label) + " (" + std::to_string(int(reason)) + ")"};
+sensor:
+  - platform: uptime
+    type: seconds
+    name: Plex Uptime
+    entity_category: diagnostic
+    update_interval: 30s
+  - platform: template
+    name: Plex Heap Boot Free
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: return id(plex_boot_heap);
+  - platform: template
+    name: Plex Heap Free
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  - platform: template
+    name: Plex Heap Minimum Free
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: return heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  - platform: template
+    name: Plex Heap Largest Block
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: return heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);

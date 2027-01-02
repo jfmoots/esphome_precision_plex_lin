@@ -52,3 +52,9 @@ Auxiliary fan-state changes can precede PID37 running-state changes.
 These observations do not enable general HVAC injection in published firmware.
 See [PID37](PID37_HVAC.md), [PID76](PID76_HVAC_COMMANDS.md), and
 [research status](../research_status.md) for confirmation and ownership limits.
+
+### Front fan Low on the wireless slot
+
+[Build 014.4 test record](https://github.com/jfmoots/esphome_precision_plex_lin/commit/b134328) from December 13, 2026. On the touchscreen channel, 67 PID1F frames carried `3E 81` over about six seconds. PID37 front B6 changed from `00` to `10` about 2.6 seconds before the first request and eventually reached `11`.
+
+With the front zone off, one PID5E response of `3E 81 E1` produced a bus echo but no visible response. Holding the same response for 89 polls over 8.0 seconds and returning to `3F 00 62` also left PID37 front B4/B6 at `00/00`, PID32 unchanged, PID1F idle and the display unchanged. This rules out that replay under the tested conditions. It does not establish how the PMM handles other payloads or which device owns HVAC actuation. The test controls are excluded from production.
