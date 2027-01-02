@@ -49,3 +49,7 @@ Use [Precision Plex v5.5.32](https://github.com/jfmoots/Precision_Plex/releases/
 [Full Workbench](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.16/dashboards/lin_workbench.yaml) · [Slides view](https://github.com/jfmoots/esphome_precision_plex_lin/blob/v0.6.16/dashboards/sofa-diagnostics-view.yaml)
 
 A negative release offset can indicate an early manual stop. The startup cards distinguish PMM output acknowledgement from CAN drive. Adapt entity IDs to your installation.
+
+## HA event loop
+
+The Status and Slides views use `sensor.precision_plex_ha_loop_stalls` from [Precision Plex v5.5.37 or later](https://github.com/jfmoots/Precision_Plex/blob/v5.5.37/docs/loop-monitor.md). The Slides view shows recent incidents and nearby activity. CPU and block I/O describe the HA process, including startup. Timing overlap does not identify a cause by itself.
