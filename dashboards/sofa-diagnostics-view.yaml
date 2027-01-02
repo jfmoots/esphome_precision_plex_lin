@@ -7,6 +7,67 @@
   theme: MooterHome Coach Layout
   sections:
   - type: grid
+    column_span: 2
+    cards:
+    - type: markdown
+      title: HA event loop
+      content: |-
+        {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
+        {% set heartbeat = as_timestamp(state_attr(e, 'heartbeat'), 0) -%}
+        {% set recent = state_attr(e, 'recent') or [] -%}
+        {% if not has_value(e) or not heartbeat %}
+        Waiting for the Precision Plex loop monitor.
+        {% else %}
+        **{{ 'Monitoring' if as_timestamp(now()) - heartbeat < 125 else 'Check heartbeat' }}** · 50 ms checks · {{ heartbeat | timestamp_custom('%H:%M:%S') }} last update
+
+        | Since monitor start | Count |
+        |:--|--:|
+        | Over 100 ms | {{ state_attr(e,'session_stalls') }} |
+        | At least 600 ms | {{ state_attr(e,'session_600ms') }} |
+        | At least 800 ms | {{ state_attr(e,'session_800ms') }} |
+
+        Peak delay **{{ state_attr(e,'peak_delay_ms') }} ms** · {{ states(e) }} recorded across restarts
+        {% if not state_attr(e,'sampler_active') %}
+
+        Stack sampling unavailable.
+        {% endif %}
+        {% if recent %}
+
+        Latest · {{ as_timestamp(recent[0].at) | timestamp_custom('%b %d %H:%M:%S') }} · **{{ recent[0].delay_ms }} ms**
+        {% endif %}
+        {% endif %}
+    - type: markdown
+      title: Recent HA stalls
+      content: |-
+        {% set e = 'sensor.precision_plex_ha_loop_stalls' -%}
+        {% set recent = state_attr(e,'recent') or [] -%}
+        {% if not has_value(e) %}
+        Waiting for the Precision Plex loop monitor.
+        {% elif not recent %}
+        **No stalls over 100 ms recorded.** Monitoring continues between slide commands.
+        {% else %}
+        | Recovery | Delay | Loop CPU | HA CPU | GC |
+        |:--|--:|--:|--:|--:|
+        {% for r in recent -%}
+        | {{ as_timestamp(r.at) | timestamp_custom('%m/%d %H:%M:%S') }} | {{ r.delay_ms }} | {{ r.loop_cpu_ms }} | {{ r.process_cpu_ms }} | {{ r.collections }} |
+        {% endfor %}
+        Times in ms. CPU and garbage collections cover the full check interval.
+
+        {% for r in recent %}
+        **{{ as_timestamp(r.at) | timestamp_custom('%H:%M:%S') }} · {{ r.delay_ms }} ms** · Block I/O in/out {{ r.reads }}/{{ r.writes }}
+
+        {{ r.trigger_count }} automation/script starts{% for a in r.triggers %} · `{{ a }}`{% endfor %}
+
+        {{ r.service_count }} service calls{% for s in r.services %} · `{{ s }}`{% endfor %}
+        {% if loop.first and r.stack %}
+
+        Sample · `{{ r.stack }}`
+        {% endif %}
+
+        {% endfor %}
+        Offsets are relative to the missed check. Events from 2 s before through 1 s after recovery are context, not proof of cause.
+        {% endif %}
+  - type: grid
     cards:
     - type: heading
       heading: Sofa slide
