@@ -6,7 +6,11 @@ The bridge publishes LIN snapshots and exposes supported native command actions.
 
 ## Current status
 
-Install Precision Plex v5.5.39 via Marketplace and restart HA. Use the PMM receiver package `esphome/examples/pmm-can-ack.yaml` from v0.6.19 and set `plex_ref: v0.6.19` in the device YAML. Keep the v0.6.18 injector. The receiver reports build 021.0. The injector build and motion timings are unchanged.
+The PMM receiver now provides a **Restart Receiver** button. Before a native OTA upload blocks CAN processing, it captures the last valid stationary interval and completed travel checkpoint for each slide. Only a successful update and orderly shutdown can use the snapshot. The existing 15-second clock allowance includes upload time. Slow transfers, missing idle evidence or controller resets can still return the position source to `time`.
+
+The receiver now checks stored diagnostics every 120 seconds so the records normally remain within HA's 150-second freshness limit. These reads do not clear codes. Use Precision Plex v5.5.39, keep HA and the injector online and idle for at least 20 seconds before rebooting, and wait for live telemetry to return. Verify positions after reconnecting. Check the physical endpoints before any manual calibration.
+
+Set the receiver package references and `plex_ref` to `v0.6.20` in ESPHome Builder. Install only on the PMM receiver. The receiver reports build 022.0. Keep the injector at v0.6.18 build 020.0.
 
 Visually confirm the bedroom, wardrobe or sofa slide is fully in or fully out. With CAN online and stationary, no active faults, a clear output latch and idle LIN requests, press the corresponding **Reset Fully Retracted** or **Reset Fully Extended** button. This assigns 0% or 100% without operating the motor or changing learned times. Stored faults may remain. An incorrect selection gives HA an incorrect position. CAN does not measure absolute position.
 

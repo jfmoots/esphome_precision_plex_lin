@@ -14,6 +14,21 @@ lippert_capture:
   sofa_mac: ${sofa_mac}
   wardrobe_mac: ${wardrobe_mac}
   bedroom_mac: ${bedroom_mac}
+button:
+  - platform: restart
+    name: Restart Receiver
+    entity_category: config
+    disabled_by_default: false
+ota:
+  - id: !extend pmm_ota
+    on_begin:
+      - lambda: id(sofa_can).begin_ota();
+    on_end:
+      - lambda: id(sofa_can).ota.completed = true;
+    on_error:
+      - lambda: id(sofa_can).ota = {};
+    on_abort:
+      - lambda: id(sofa_can).ota = {};
 api:
   actions:
     - action: discover_sofa_pids

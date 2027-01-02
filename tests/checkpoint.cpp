@@ -52,6 +52,24 @@ int main() {
     assert(live.epoch==71 && !idle.cycle && !idle.ended);
     auto saved=live.shutdown(idle,3650);
     assert(saved.clock==23650);
+    OtaSnapshot ota{};
+    ota.started=3650;
+    ota.active=true;
+    ota.anchors[0]=saved;
+    assert(!ota.usable(12650));
+    ota.completed=true;
+    assert(ota.usable(12650) && !ota.usable(18650));
+    assert(!live.shutdown(idle,12650).epoch);
+    Slide restored("restored",id);
+    Stationary resumed{};
+    resumed.prior=ota.anchors[0];
+    online(restored,4000,23650+9000+4000);
+    resumed.observe(restored,4000,next);
+    online(restored,7000,23650+9000+7000);
+    resumed.observe(restored,7000,[]() -> uint32_t {return 85;});
+    assert(resumed.epoch==71);
+    ota={};
+    assert(!ota.usable(12650));
     for (int failure=0;failure<5;failure++) {
       Stationary after{};
       after.prior=saved;

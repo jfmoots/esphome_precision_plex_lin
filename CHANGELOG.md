@@ -1,8 +1,16 @@
 # Changelog
 
-Latest published firmware: **v0.6.19 receiver / build 021.0, v0.6.18 injector / build 020.0**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
+Latest published firmware: **v0.6.20 receiver / build 022.0, v0.6.18 injector / build 020.0**. Use the [current guide](README.md) and [documentation index](docs/README.md) for present behavior. Entries below describe each release at the time; later versions supersede earlier limits.
 
 The Workbench's v0.6.11-rc3 captures are research-branch evidence, not a published release. See [research status](docs/research_status.md).
+
+## ESPHome Precision Plex LIN v0.6.20 - Receiver restart and OTA continuity
+
+The PMM receiver now provides a **Restart Receiver** button. Before a native OTA upload blocks CAN processing, it captures the last valid stationary interval and completed travel checkpoint for each slide. Only a successful update and orderly shutdown can use the snapshot. The existing 15-second clock allowance includes upload time. Slow transfers, missing idle evidence or controller resets can still return the position source to `time`.
+
+The receiver now checks stored diagnostics every 120 seconds so the records normally remain within HA's 150-second freshness limit. These reads do not clear codes. Use Precision Plex v5.5.39, keep HA and the injector online and idle for at least 20 seconds before rebooting, and wait for live telemetry to return. Verify positions after reconnecting. Check the physical endpoints before any manual calibration.
+
+Set the receiver package references and `plex_ref` to `v0.6.20` in ESPHome Builder. Install only on the PMM receiver. The receiver reports build 022.0. Keep the injector at v0.6.18 build 020.0.
 
 ## ESPHome Precision Plex LIN v0.6.19 - Receiver travel checkpoints
 

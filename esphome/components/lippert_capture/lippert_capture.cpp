@@ -8,12 +8,27 @@
 namespace esphome::lippert_capture {
 static constexpr const char *TAG = "lippert_can";
 
+void Capture::begin_ota() {
+  ota = {};
+  if (!ack_ || is_failed()) return;
+  ota.started=millis();
+  ota.active=true;
+  for (unsigned i=0;i<3;i++) {
+    ota.trips[i]=checkpoints[i].shutdown(*slides[i],ota.started);
+    ota.anchors[i]=stationary[i].shutdown(*slides[i],ota.started);
+  }
+}
+
 void Capture::on_safe_shutdown() {
   if (!ack_ || is_failed()) return;
   for (unsigned i=0;i<3;i++) {
-    const auto r=checkpoints[i].shutdown(*slides[i],millis());
+    const auto now=millis();
+    const bool transfer=ota.usable(now);
+    auto r=transfer ? ota.trips[i] : checkpoints[i].shutdown(*slides[i],now);
+    if (ota.active && !transfer) r.shutdown_clock=0;
     flash[i].save(&r);
-    auto anchor=stationary[i].shutdown(*slides[i],millis());
+    auto anchor=transfer ? ota.anchors[i] : stationary[i].shutdown(*slides[i],now);
+    if (ota.active && !transfer) anchor={};
     anchors[i].save(&anchor);
   }
   global_preferences->sync();
@@ -138,7 +153,7 @@ void Capture::refresh(Slide &slide) {
   const auto now=millis();
   if (!ack_ || is_failed() || list_.active || reads_.active() || busy() ||
       !slide.online(now) || !slide.reader.ready(now,slide.target) || list_.conflict) return;
-  if ((slide.pending || !slide.completed || now-slide.completed>=300000) &&
+  if ((slide.pending || !slide.completed || now-slide.completed>=120000) &&
       (!slide.reader.started || now-slide.reader.started>=30000)) {
     read_dtcs(slide);
     return;

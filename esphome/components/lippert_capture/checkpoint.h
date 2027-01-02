@@ -135,3 +135,19 @@ struct Stationary {
   }
 };
 }
+
+namespace esphome::lippert_capture {
+// ESPHome native OTA blocks CAN dispatch. Capture before the transfer and
+// only use this RAM copy during the successful OTA's safe shutdown.
+// Keep the original controller timestamps, so transfer time counts toward
+// the same 15 second recovery bound as an ordinary software restart.
+struct OtaSnapshot {
+  uint32_t started{};
+  bool active{}, completed{};
+  TripRecord trips[3]{};
+  StationaryRecord anchors[3]{};
+  bool usable(uint32_t now) const {
+    return active && completed && now-started < 15000;
+  }
+};
+}

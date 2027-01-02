@@ -17,6 +17,8 @@ class Capture : public Component {
   void discover();
   void read_motors();
   void setup() override;
+  OtaSnapshot ota{};
+  void begin_ota();
   void on_safe_shutdown() override;
   Checkpoint checkpoints[3]{};
   Stationary stationary[3]{};

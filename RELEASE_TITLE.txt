@@ -1,1 +1,1 @@
-ESPHome Precision Plex LIN v0.6.19 - Receiver travel checkpoints
+ESPHome Precision Plex LIN v0.6.20 - Receiver restart and OTA continuity
