@@ -2,9 +2,9 @@
 
 ## Compatibility and rollout
 
-This is a supervised feature for the reference split installation. It activates when the selected receiver is `pmm-lin-rx` and the injector is `esphome-web-055454`. These are also the sample IDs. Review them before updating. Other IDs retain timed operation. Match the receiver and observer entities described in the [integration guide](https://github.com/jfmoots/Precision_Plex/blob/v5.5.32/docs/travel.md). Verify each controller MAC and direction separately. Full requests with missing CAN diagnostics are refused in this mode.
+This is a supervised feature for the reference split installation. It activates when the selected receiver is `pmm-lin-rx` and the injector is `esphome-web-055454`. These are also the sample IDs. Review them before updating. Other IDs retain timed operation. Match the receiver and observer entities described in the [integration guide](https://github.com/jfmoots/Precision_Plex/blob/v5.5.33/docs/travel.md). Verify each controller MAC and direction separately. Full requests with missing CAN diagnostics are refused in this mode.
 
-1. Keep the slides idle. Install Precision Plex v5.5.32 via HACS and restart. Update both ESPs before using a slide.
+1. Keep the slides idle. Install Precision Plex v5.5.33 via HACS and restart. Keep a working v0.6.16 PMM receiver and update the injector to v0.6.17.
 2. Use the [combined receiver](pmm-receiver.md#7-install-the-combined-firmware) with the correct MACs, approved CAN wiring and termination. Use the ACK package only on an identified bus.
 3. The [injector example](../esphome/examples/precision_plex_lin_analyzer.yaml) includes [startup diagnostics](../esphome/examples/injector-startup.yaml). Keep the include beside the YAML or import the example as a Git package. Retain the installation's pins, secrets and node IDs. LIN-only injectors must use the matching component version.
 4. Load the [Workbench](workbench.md). Match entity IDs, including the injector prefix in the startup cards. Verify online controllers, clear output latches, no active faults, fresh injector feedback and `full_travel_mode: can_drive` before testing.
@@ -21,6 +21,6 @@ If LIN is unavailable before dispatch or explicitly reports no transmission, HA 
 
 ## Diagnostics
 
-PID32 reports PMM directional output. CAN reports controller drive. The injector publishes timing and error counters after release, with separate last-attempt and last-issue records per slide. Counters reset on reboot. The bedroom uses six starts. Compare the final start to the acknowledgement deadline. The previous issue survives a successful retry.
+PID32 reports PMM directional output. CAN reports controller drive. The injector publishes timing and error counters after release, with separate last-attempt and last-issue records per slide. Counters reset on reboot. All slides use up to six start requests before hold. Cancellation, lease loss and safety checks can end the sequence early. The awning uses one start. Compare the final start to the acknowledgement deadline. The previous issue survives a successful retry.
 
 The development build was exercised on the wardrobe in both directions via LIN. Validate the other slides and Bluetooth path under direct supervision. Release tests use simulated inputs.
