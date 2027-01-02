@@ -2,6 +2,8 @@
 
 ## Slide diagnostics
 
+The HA renewal timing cards require [Precision Plex v5.5.35 or later](https://github.com/jfmoots/Precision_Plex/blob/v5.5.35/docs/dispatch.md). Each slide reports HA timing after an injector command and retains its last issue. The 800 ms injector lease is unchanged. No firmware flash is needed for these cards.
+
 The full example includes Slides. For an existing dashboard, replace the existing Slides entry with the [standalone view](../dashboards/sofa-diagnostics-view.yaml) or append it once if absent. The combined CAN receiver supplies 20 entities per slide. The three interlock codes are configuration values, not live indicators. Adapt the entity IDs and MAC labels to your installation. The cards require Mushroom. See [receiver setup](pmm-receiver.md#7-install-the-combined-firmware).
 
 ## Dashboard example

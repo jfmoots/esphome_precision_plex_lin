@@ -417,6 +417,45 @@ views:
           {% endif %}
 
           Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
+      - type: markdown
+        title: HA renewal timing · Sofa
+        content: |-
+          {% set entity = 'sensor.precision_plex_sofa_ha_dispatch' -%}
+          {% set r = state_attr(entity, 'last_run') -%}
+          {% set f = state_attr(entity, 'last_issue') -%}
+          {% if states(entity) in ['unavailable','unknown'] %}
+          HA dispatch sensor unavailable.
+          {% elif not r %}
+          Waiting for the first HA command through the LIN injector.
+
+          The 800 ms lease is unchanged. Timing is reported after the command ends.
+          {% else %}
+          **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
+
+          {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
+
+          | HA measurement | Peak | Into run |
+          |:--|--:|--:|
+          {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
+          {% if k not in ['can','age'] or r.mode == 'CAN' -%}
+          | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
+          {% endif -%}
+          {% endfor %}
+          **800 ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+
+          {% if r.peak_ms.gap >= 800 %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+          {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
+          {% endif %}
+          {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
+          {% endif %}
+          {% if f and f.request_id != r.request_id %}
+          Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
+
+          Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
+          {% endif %}
+
+          HA measures calls sent. See injector diagnostics for receipt and release.
+          {% endif %}
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
@@ -613,6 +652,45 @@ views:
           {% endif %}
 
           Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
+      - type: markdown
+        title: HA renewal timing · Wardrobe
+        content: |-
+          {% set entity = 'sensor.precision_plex_wardrobe_ha_dispatch' -%}
+          {% set r = state_attr(entity, 'last_run') -%}
+          {% set f = state_attr(entity, 'last_issue') -%}
+          {% if states(entity) in ['unavailable','unknown'] %}
+          HA dispatch sensor unavailable.
+          {% elif not r %}
+          Waiting for the first HA command through the LIN injector.
+
+          The 800 ms lease is unchanged. Timing is reported after the command ends.
+          {% else %}
+          **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
+
+          {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
+
+          | HA measurement | Peak | Into run |
+          |:--|--:|--:|
+          {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
+          {% if k not in ['can','age'] or r.mode == 'CAN' -%}
+          | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
+          {% endif -%}
+          {% endfor %}
+          **800 ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+
+          {% if r.peak_ms.gap >= 800 %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+          {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
+          {% endif %}
+          {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
+          {% endif %}
+          {% if f and f.request_id != r.request_id %}
+          Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
+
+          Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
+          {% endif %}
+
+          HA measures calls sent. See injector diagnostics for receipt and release.
+          {% endif %}
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
@@ -809,6 +887,45 @@ views:
           {% endif %}
 
           Updated after release. PID32 confirms PMM output. CAN drive is shown separately.
+      - type: markdown
+        title: HA renewal timing · Bedroom
+        content: |-
+          {% set entity = 'sensor.precision_plex_bedroom_ha_dispatch' -%}
+          {% set r = state_attr(entity, 'last_run') -%}
+          {% set f = state_attr(entity, 'last_issue') -%}
+          {% if states(entity) in ['unavailable','unknown'] %}
+          HA dispatch sensor unavailable.
+          {% elif not r %}
+          Waiting for the first HA command through the LIN injector.
+
+          The 800 ms lease is unchanged. Timing is reported after the command ends.
+          {% else %}
+          **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
+
+          {{ as_timestamp(r.recorded_at) | timestamp_custom('%b %d · %H:%M:%S') }} · {{ r.renewals }} renewals · {{ r.request_id[:8] }}
+
+          | HA measurement | Peak | Into run |
+          |:--|--:|--:|
+          {% for k,label in [('gap','Renewal gap'),('loop','Loop delay'),('poll','Poll interval'),('queue','Dispatch queue'),('service','ESPHome call'),('can','CAN samples used'),('age','Sample age')] -%}
+          {% if k not in ['can','age'] or r.mode == 'CAN' -%}
+          | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
+          {% endif -%}
+          {% endfor %}
+          **800 ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+
+          {% if r.peak_ms.gap >= 800 %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+          {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
+          {% endif %}
+          {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
+          {% endif %}
+          {% if f and f.request_id != r.request_id %}
+          Last issue · {{ as_timestamp(f.recorded_at) | timestamp_custom('%b %d %H:%M:%S') }} · {{ f.direction }} · {{ f.result | replace('_',' ') }} · {{ f.request_id[:8] }}
+
+          Gap {{ f.peak_ms.gap }} ms · Loop {{ f.peak_ms.loop }} ms · Call {{ f.peak_ms.service }} ms
+          {% endif %}
+
+          HA measures calls sent. See injector diagnostics for receipt and release.
+          {% endif %}
       - type: history-graph
         title: Drive and LIN signals
         hours_to_show: 1
