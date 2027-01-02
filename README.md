@@ -6,9 +6,9 @@ The bridge publishes LIN snapshots and exposes supported native command actions.
 
 ## Current status
 
-Build 019.0 applies the bedroom six-request LIN startup to all three slides. Stop, lease and safety checks remain active. The awning keeps a single start. Install Precision Plex v5.5.33 first and update only the injector from this tag on existing v0.6.17 split installations. Supervise movement and keep factory controls available. Tested in simulation, pending physical testing.
+Build 020.0 extends the three slide leases from 800 to 1,200 ms and rejects expired renewals. The awning stays at 800 ms. Workbench shows the lease used for each slide run. Loss of communication can leave a slide commanded for up to 400 ms longer. CAN endpoint release and emergency runtime limits are unchanged. Install v5.5.38 via Marketplace and restart HA before flashing the injector from v0.6.18. Keep the existing v0.6.16 PMM receiver. Supervise movement with the factory stop ready.
 
-The latest published release is **v0.6.17**, build **019.0**, matching the component's version header.
+The latest published release is **v0.6.18**, build **020.0**, matching the component's version header.
 
 - LIN telemetry covers battery voltage, tanks, propane, generator state/runtime, output and motion bits, coach power flags, and both HVAC zones.
 - Native LIN control supports the awning light, water pump, water heater, patio awning, Bedroom/Sofa/Wardrobe slides, and four generator actions.
@@ -19,7 +19,7 @@ Build 019.0 adds [CAN-guided full travel and injector diagnostics](docs/can-full
 
 The bridge logs hold timing, skipped slots, renewal gaps and PID32 command status. PID32 cannot verify physical travel. RC8 field captures included bedroom extension and retraction with no missed hold slots. Sofa and wardrobe were not physically retested for this release.
 
-Use the v0.6.17 component and matching firmware version substitution together. Existing action names and snapshot schema are unchanged.
+Use the v0.6.18 component and matching firmware version substitution together. Existing action names and snapshot schema are unchanged.
 
 See [validation and research status](docs/research_status.md).
 
@@ -35,14 +35,14 @@ See [validation and research status](docs/research_status.md).
 | [LIN-only example](esphome/examples/precision_plex_lin_analyzer.yaml) | LIN telemetry and native output, motion, and generator actions |
 | [BLE-capable example](esphome/examples/precision_plex_lin_ble.yaml) | The same LIN functions plus the bridge BLE awning-light pilot |
 
-The LIN-only example pins its external component to **v0.6.17**:
+The LIN-only example pins its external component to **v0.6.18**:
 
 ```yaml
 external_components:
   - source:
       type: git
       url: https://github.com/jfmoots/esphome_precision_plex_lin
-      ref: v0.6.17
+      ref: v0.6.18
       path: esphome/components
     components:
       - precision_plex_lin

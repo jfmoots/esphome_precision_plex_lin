@@ -83,7 +83,7 @@ int main(){
    if(reason=="stale")tick+=200;
    if(reason=="missing"){tick+=430;fresh();a.bedroom_slide_motion("renew",true,reason,duration);}
    if(reason=="no_motion"||reason=="lease_expired"){
-     for(int j=2;j<=8;j++){tick+=90;fresh();if(j==4 && reason=="no_motion")a.bedroom_slide_motion("renew",true,reason,duration);slot();tick+=30;pid(reason=="lease_expired"?16:0);tick-=30;}
+     for(int j=2;j<=(reason=="lease_expired"?13:8);j++){tick+=90;fresh();if(j==4 && reason=="no_motion")a.bedroom_slide_motion("renew",true,reason,duration);slot();tick+=30;pid(reason=="lease_expired"?16:0);tick-=30;}
      if(reason=="no_motion")a.bedroom_slide_motion("renew",true,reason,duration);
      tick+=80;fresh();
    }else tick+=90;

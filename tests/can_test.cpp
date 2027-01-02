@@ -24,7 +24,9 @@ int main(){
  // A stopped receiver or owner loss must not be sustained by timed renewals.
  fresh();a.wardrobe_slide_motion("can_start",false,"lost",17000);slot();
  tick+=30;pid(2);a.wardrobe_slide_motion("can_drive",false,"lost",17000);
- for(int i=0;i<9;i++){tick+=90;fresh();a.wardrobe_slide_motion("renew",false,"lost",17000);slot();}
+ for(int i=0;i<13;i++){tick+=90;fresh();a.wardrobe_slide_motion("renew",false,"lost",17000);slot();}
+ tick+=29;fresh();slot();assert(std::string(a.wardrobe_motion_result().status)=="moving");
+ tick++;a.wardrobe_slide_motion("can_drive",false,"lost",17000);slot();
  tick+=30;pid(0);assert(std::string(a.wardrobe_motion_result().status)=="lease_expired");
  for(bool missing:{true,false}){
   fresh();std::string id=missing?"missing":"stuck";
