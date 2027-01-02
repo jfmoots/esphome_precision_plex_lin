@@ -188,7 +188,7 @@
         {% elif not r %}
         Waiting for the first HA command through the LIN injector.
 
-        The 800 ms lease is unchanged. Timing is reported after the command ends.
+        Timing and injector lease are reported after the command ends.
         {% else %}
         **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
 
@@ -201,9 +201,9 @@
         | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
         {% endif -%}
         {% endfor %}
-        **800 ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+        **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
 
-        {% if r.peak_ms.gap >= 800 %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+        {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
         {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
         {% endif %}
         {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
@@ -423,7 +423,7 @@
         {% elif not r %}
         Waiting for the first HA command through the LIN injector.
 
-        The 800 ms lease is unchanged. Timing is reported after the command ends.
+        Timing and injector lease are reported after the command ends.
         {% else %}
         **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
 
@@ -436,9 +436,9 @@
         | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
         {% endif -%}
         {% endfor %}
-        **800 ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+        **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
 
-        {% if r.peak_ms.gap >= 800 %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+        {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
         {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
         {% endif %}
         {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}
@@ -658,7 +658,7 @@
         {% elif not r %}
         Waiting for the first HA command through the LIN injector.
 
-        The 800 ms lease is unchanged. Timing is reported after the command ends.
+        Timing and injector lease are reported after the command ends.
         {% else %}
         **{{ r.direction }} · {{ r.mode }} · {{ r.result | replace('_',' ') }}**
 
@@ -671,9 +671,9 @@
         | {{ label }} | {{ r.peak_ms[k] }} ms | {{ (r.peak_at_ms[k] / 1000) | round(2) }} s |
         {% endif -%}
         {% endfor %}
-        **800 ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
+        **{{ r.lease_ms | default(800) }} ms injector lease** · {{ r.late_ticks }} loop delays ≥100 ms
 
-        {% if r.peak_ms.gap >= 800 %}**HA dispatch gap reached the lease limit.** Check the injector result above.
+        {% if r.peak_ms.gap >= (r.lease_ms | default(800)) %}**HA dispatch gap reached the lease limit.** Check the injector result above.
         {% elif r.peak_ms.gap >= 600 %}**HA dispatch gap reached 600 ms.**
         {% endif %}
         {% if r.service_error or r.instrumentation_error %}**Diagnostic detail** · {{ r.service_error or r.instrumentation_error }}

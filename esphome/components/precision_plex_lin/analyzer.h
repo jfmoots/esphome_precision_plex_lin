@@ -399,6 +399,9 @@ class Analyzer {
   uint32_t pid5e_phase_started_ms_ = 0;
   bool pid5e_waiting_for_idle_ = false;
   enum class MotionTarget { AWNING, BEDROOM, SOFA, WARDROBE, COUNT };
+  uint32_t motion_lease_ms_() const {
+    return motion_target_ == MotionTarget::AWNING ? 800U : 1200U;
+  }
   MotionTarget motion_target_ = MotionTarget::AWNING;
   enum class MotionPhase { IDLE, START, HOLD, RELEASE, VERIFY };
   MotionPhase motion_phase_ = MotionPhase::IDLE;
@@ -540,7 +543,7 @@ class Analyzer {
         return;
       }
       // Never extend a dead lease or use a plain timed renewal for CAN.
-      if (millis()-motion_renewed_ms_>=800) return;
+      if (millis()-motion_renewed_ms_>=motion_lease_ms_()) return;
       renew=false;
       if (operation=="can_drive" && motion_phase_==MotionPhase::HOLD) {
         can_driving_=true;
@@ -552,7 +555,8 @@ class Analyzer {
     if (renew &&
         (motion_phase_ == MotionPhase::START || motion_phase_ == MotionPhase::HOLD)) {
       last_renew_received_ms_ = millis();
-      if (owner) {
+      if (owner && (motion_target_ == MotionTarget::AWNING ||
+                    last_renew_received_ms_ - motion_renewed_ms_ < motion_lease_ms_())) {
         const uint32_t gap = last_renew_received_ms_ - motion_renewed_ms_;
         if (gap > max_accepted_renewal_gap_ms_) max_accepted_renewal_gap_ms_ = gap;
         motion_renewed_ms_ = last_renew_received_ms_;
@@ -681,7 +685,7 @@ class Analyzer {
       if (can_full_ && !can_driving_ && age>=2500) release_motion_("can_not_started");
       if (motion_max_ms_ && age >= motion_max_ms_)
         release_motion_(can_full_ ? "can_watchdog" : "duration_complete");
-      if (motion_phase_ == MotionPhase::HOLD && motion_max_ms_ && now - motion_renewed_ms_ >= 800) {
+      if (motion_phase_ == MotionPhase::HOLD && motion_max_ms_ && now - motion_renewed_ms_ >= motion_lease_ms_()) {
         lease_expired_ms_ = now;
         motion_lease_expired_ = true;
         release_motion_("lease_expired");
