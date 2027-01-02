@@ -28,13 +28,9 @@ Published v0.6.10 snapshots include `pid9c_fan_changed_ms` and `piddd_fan_change
 
 Use timestamps from the same boot. The initial timestamp marks first observation; later timestamps mark changes. Repeated polls and rotation between positions do not advance that position's change time. Values use the same millisecond uptime clock as `uptime_ms`.
 
-## rc3 live trace research
+## Earlier trace research
 
-The Workbench links [codex/lin-reset-trace](https://github.com/jfmoots/esphome_precision_plex_lin/tree/codex/lin-reset-trace), commit [fdbb1e8](https://github.com/jfmoots/esphome_precision_plex_lin/commit/fdbb1e853af8bf54a5651c8518392a3a109a4b88), for v0.6.11-rc3 and its host-side capture helper.
-
-That branch's `tools/capture_bridge_trace.py`, `LIN_TRACE`, and `LIN_DIAG` workflow are not in published v0.6.10 or current main. Use the branch's own instructions when deliberately testing it. Do not copy a live Workbench command with another installation's address or capture path.
-
-Retained rows survive a listener reconnect; bus traffic while a bridge is down is a capture gap. The successful recorded rc3 windows do not establish that reset investigation is complete. See [research status](research_status.md).
+The [original investigation](https://github.com/jfmoots/esphome_precision_plex_lin/commit/fdbb1e853af8bf54a5651c8518392a3a109a4b88) informed the [optional trace](#optional-hvac-trace). Retained rows survive a reconnect. Traffic while a device is offline remains a capture gap.
 
 ## Validation records
 

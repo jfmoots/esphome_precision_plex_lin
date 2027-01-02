@@ -45,6 +45,4 @@ esphome/
     secrets.example.yaml
 ```
 
-The live Workbench's rc3 host-capture helper is on the
-[codex/lin-reset-trace research branch](https://github.com/jfmoots/esphome_precision_plex_lin/tree/codex/lin-reset-trace).
-It is not part of the v0.6.10/main layout above.
+See [ESP32 health and optional tracing](workbench.md#esp32-reset-and-memory) for the two package overlays and the capture utility under `tools/`.
