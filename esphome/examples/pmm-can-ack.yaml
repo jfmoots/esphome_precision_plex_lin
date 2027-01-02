@@ -1,4 +1,7 @@
 # MAC-bound sofa, wardrobe and bedroom diagnostics. No movement or fault clearing.
+esphome:
+  build_flags:
+    - -DPLEX_CAN_CALIBRATION
 substitutions:
   sofa_mac: "00:00:00:11:11:2C"
   wardrobe_mac: "00:00:00:11:11:31"
@@ -186,12 +189,42 @@ text_sensor:
     name: Bedroom CAN Last Drive
     update_interval: never
   - platform: template
+    id: bedroom_stationary
+    name: Bedroom CAN Stationary
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: bedroom_checkpoint
+    name: Bedroom CAN Checkpoint
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
     id: bedroom_travel
     name: Bedroom CAN Travel
     update_interval: never
   - platform: template
+    id: wardrobe_stationary
+    name: Wardrobe CAN Stationary
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: wardrobe_checkpoint
+    name: Wardrobe CAN Checkpoint
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
     id: wardrobe_travel
     name: Wardrobe CAN Travel
+    update_interval: never
+  - platform: template
+    id: sofa_stationary
+    name: Sofa CAN Stationary
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: sofa_checkpoint
+    name: Sofa CAN Checkpoint
+    entity_category: diagnostic
     update_interval: never
   - platform: template
     id: sofa_travel
@@ -323,6 +356,10 @@ interval:
           char travel_buf[96];
           s.travel(travel_buf,sizeof(travel_buf),now);
           publish(id(sofa_travel),travel_buf);
+          id(sofa_can).checkpoints[0].describe(s,travel_buf,sizeof(travel_buf));
+          publish(id(sofa_checkpoint),travel_buf);
+          id(sofa_can).stationary[0].describe(travel_buf,sizeof(travel_buf));
+          publish(id(sofa_stationary),travel_buf);
           char buf[64];
           publish(id(sofa_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
           publish(id(sofa_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");
@@ -368,6 +405,10 @@ interval:
           char travel_buf[96];
           s.travel(travel_buf,sizeof(travel_buf),now);
           publish(id(wardrobe_travel),travel_buf);
+          id(sofa_can).checkpoints[1].describe(s,travel_buf,sizeof(travel_buf));
+          publish(id(wardrobe_checkpoint),travel_buf);
+          id(sofa_can).stationary[1].describe(travel_buf,sizeof(travel_buf));
+          publish(id(wardrobe_stationary),travel_buf);
           char buf[64];
           publish(id(wardrobe_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
           publish(id(wardrobe_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");
@@ -414,6 +455,10 @@ interval:
           char travel_buf[96];
           s.travel(travel_buf,sizeof(travel_buf),now);
           publish(id(bedroom_travel),travel_buf);
+          id(sofa_can).checkpoints[2].describe(s,travel_buf,sizeof(travel_buf));
+          publish(id(bedroom_checkpoint),travel_buf);
+          id(sofa_can).stationary[2].describe(travel_buf,sizeof(travel_buf));
+          publish(id(bedroom_stationary),travel_buf);
           char buf[64];
           publish(id(bedroom_output_latch),online ? ((s.permissions & 32) ? "Latched" : "Clear") : "Unavailable");
           publish(id(bedroom_forward_permitted),online ? ((s.permissions & 128) ? "Yes" : "No") : "Unavailable");

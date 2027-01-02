@@ -1,0 +1,7 @@
+# ESPHome Precision Plex LIN v0.6.19 - Receiver travel checkpoints
+
+Install Precision Plex v5.5.39 via Marketplace and restart HA. Use the PMM receiver package `esphome/examples/pmm-can-ack.yaml` from v0.6.19 and set `plex_ref: v0.6.19` in the device YAML. Keep the v0.6.18 injector. The receiver reports build 021.0. The injector build and motion timings are unchanged.
+
+Visually confirm the bedroom, wardrobe or sofa slide is fully in or fully out. With CAN online and stationary, no active faults, a clear output latch and idle LIN requests, press the corresponding **Reset Fully Retracted** or **Reset Fully Extended** button. This assigns 0% or 100% without operating the motor or changing learned times. Stored faults may remain. An incorrect selection gives HA an incorrect position. CAN does not measure absolute position.
+
+The position source shows `can_calibrated` for a manually confirmed endpoint. A qualifying observed full trip can establish `can_inferred`. HA checks both live and restored positions. The receiver identifies each continuous stationary interval independently per controller and saves continuity information on orderly shutdown. HA saves the selected endpoint. Keep HA and the injector online and idle for at least 20 seconds before a receiver restart. Recovery requires a matching controller clock and uninterrupted idle LIN evidence across the gap. Lost evidence or a hard power cut can return the source to `time`. Verify the physical endpoint again before recalibrating. Older receivers retain timed resets.

@@ -17,9 +17,9 @@ struct Slide {
   // Independent observer. No CAN writes or changes to drive control.
   uint32_t cycle{}, ended{}, observed_ms{};
   unsigned direction{}, risks{};
-  bool observing{}, post_seen{};
+  bool observing{}, post_seen{}, checkpoint_blocked{};
   void travel(char *out,size_t len,uint32_t now) {
-    if (!online(now)) { observing=false; risks|=8; snprintf(out,len,"offline"); return; }
+    if (!online(now)) { if (ended) checkpoint_blocked=true; observing=false; risks|=8; snprintf(out,len,"offline"); return; }
     const char *phase=observing?"run":state?"unknown":!ended?"idle":now-ended<2200?"wait":post_seen?"done":"gap";
     snprintf(out,len,"%s %lu %u %lu %lu %u",phase,(unsigned long)cycle,direction,
              (unsigned long)began,(unsigned long)(observing?now-began:observed_ms),risks);
@@ -88,6 +88,7 @@ struct Slide {
     if (id<256 && len==8) {
       if (std::memcmp(p+2,reader.mac,6)) {
         if (src==address) {
+          checkpoint_blocked=true;
           network=status=target.identity=target.idle=reader.mac_seen=0;
           timing=false;
           reader.active=false;
@@ -95,6 +96,7 @@ struct Slide {
         return;
       }
       if (src!=address && network && now-network<3000) {
+        checkpoint_blocked=true;
         ambiguous=true;
         conflict=now;
         reader.active=false;
@@ -117,6 +119,7 @@ struct Slide {
         risks|=p[0]&1;
         if (ended && now-ended>=500) post_seen=true;
       }
+      if (p[0]&1) checkpoint_blocked=true;
       flags=p[0];
       network=now;
       reader.observe(p,len,now);
@@ -144,6 +147,8 @@ struct Slide {
       if (!online(now)) risks|=8;
       if (observing && !next) { ended=now; observed_ms=now-began; observing=false; }
     }
+    if (next || (p[0]&32) || p[4] || p[5]) checkpoint_blocked=true;
+    if (ended==now && ended && !risks && !next) checkpoint_blocked=false;
     permissions=p[0]&0xE0;
     state=next;
     message=PidList::word(p+4);

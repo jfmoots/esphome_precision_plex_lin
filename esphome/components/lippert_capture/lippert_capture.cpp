@@ -2,11 +2,40 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include <driver/twai.h>
+#include <esp_system.h>
+#include <esp_random.h>
 
 namespace esphome::lippert_capture {
 static constexpr const char *TAG = "lippert_can";
 
+void Capture::on_safe_shutdown() {
+  if (!ack_ || is_failed()) return;
+  for (unsigned i=0;i<3;i++) {
+    const auto r=checkpoints[i].shutdown(*slides[i],millis());
+    flash[i].save(&r);
+    auto anchor=stationary[i].shutdown(*slides[i],millis());
+    anchors[i].save(&anchor);
+  }
+  global_preferences->sync();
+}
+
 void Capture::setup() {
+  if (ack_) for (unsigned i=0;i<3;i++) {
+    stationary[i].boot=esp_random();
+    anchors[i]=global_preferences->make_preference<StationaryRecord>(0x50505850u+i,true);
+    StationaryRecord old{}, empty{};
+    if (anchors[i].load(&old) && old.clock && anchors[i].save(&empty) &&
+        global_preferences->sync() && esp_reset_reason()==ESP_RST_SW)
+      stationary[i].prior=old;
+    flash[i]=global_preferences->make_preference<TripRecord>(0x50505840u+i,true);
+    TripRecord r{};
+    if (!flash[i].load(&r) || !r.matches(*slides[i])) continue;
+    auto consumed=r;
+    consumed.shutdown_clock=0;
+    const bool clean=r.shutdown_clock && flash[i].save(&consumed) &&
+                     global_preferences->sync() && esp_reset_reason()==ESP_RST_SW;
+    checkpoints[i].load(*slides[i],r,clean,esp_random());
+  }
   auto mode = ack_ ? TWAI_MODE_NORMAL : TWAI_MODE_LISTEN_ONLY;
   twai_general_config_t cfg = TWAI_GENERAL_CONFIG_DEFAULT(GPIO_NUM_11, GPIO_NUM_12, mode);
   cfg.tx_queue_len = 0;
@@ -226,6 +255,11 @@ void Capture::loop() {
       }
     }
     samples_.add(f.identifier, f.extd, f.rtr, f.data_length_code, f.data, now);
+  }
+  if (ack_) for (unsigned i=0;i<3;i++) {
+    stationary[i].observe(*slides[i],now,esp_random);
+    if (checkpoints[i].observe(*slides[i],now))
+      flash[i].save(&checkpoints[i].saved);
   }
   tick_dtcs_(sofa,now);
   tick_dtcs_(wardrobe,now);

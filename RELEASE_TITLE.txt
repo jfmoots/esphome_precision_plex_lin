@@ -1,1 +1,1 @@
-ESPHome Precision Plex LIN v0.6.18 - Slide lease and Workbench
+ESPHome Precision Plex LIN v0.6.19 - Receiver travel checkpoints

@@ -1,6 +1,7 @@
 #pragma once
 #include "samples.h"
-#include "sofa.h"
+#include "checkpoint.h"
+#include "esphome/core/preferences.h"
 #include "motor_reads.h"
 #include "esphome/core/component.h"
 namespace esphome::lippert_capture {
@@ -16,6 +17,12 @@ class Capture : public Component {
   void discover();
   void read_motors();
   void setup() override;
+  void on_safe_shutdown() override;
+  Checkpoint checkpoints[3]{};
+  Stationary stationary[3]{};
+  ESPPreferenceObject anchors[3]{};
+  ESPPreferenceObject flash[3]{};
+  Slide *slides[3]{&sofa,&wardrobe,&bedroom};
   void loop() override;
   float get_setup_priority() const override { return setup_priority::LATE; }
  protected:
